@@ -1,1 +1,362 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summer Kids Junior School Portal</title>
+<style>
+:root{--bg:#eef5f9;--card:#fff;--tx:#1f2a44;--mut:#66748f;--pri:#0b7a75;--sun:#f2a900;--bd:#d9e3ec;--bad:#c62f3b}
+[data-t=dark]{--bg:#0e1626;--card:#17233a;--tx:#e8eef8;--mut:#9aa9c4;--bd:#2a3b5a;--pri:#2cc4b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Trebuchet MS",system-ui,sans-serif;font-size:15px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:var(--pri);color:#fff;position:sticky;top:0;z-index:5}
+header b{font-size:16px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:46px;z-index:4}
+nav a{white-space:nowrap;padding:7px 12px;border-radius:18px;background:var(--bg);cursor:pointer;font-size:13px}
+nav a.on{background:var(--sun);color:#1f2a44;font-weight:bold}
+main{padding:12px;max-width:900px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0}
+.lg{max-width:360px;margin:12vh auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.st{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--sun);border-radius:10px;padding:10px}
+.st b{display:block;font-size:22px}
+.m{color:var(--mut);font-size:13px}
+input,select,button{font:inherit;padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);width:100%;margin:4px 0}
+button{background:var(--pri);color:#fff;border:0;cursor:pointer;width:auto;padding:9px 14px}
+header button{background:rgba(255,255,255,.2);padding:6px 10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.row input{flex:1;min-width:140px}
+.sc{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px;border-bottom:1px solid var(--bd)}
+th{color:var(--mut)}
+td a{cursor:pointer;padding:0 4px}
+.bar{height:12px;background:var(--bd);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pri)}
+.bot,.me{padding:8px 10px;border-radius:12px;margin:6px 0;max-width:85%}
+.bot{background:var(--bg)}
+.me{background:var(--pri);color:#fff;margin-left:auto}
+.ch{background:var(--bg);color:var(--tx);border:1px solid var(--bd);font-size:12px}
+label{font-size:12px;color:var(--mut)}
+.lh{display:none;text-align:center}
+.lg{border-top:6px solid var(--sun);text-align:center}
+.bd{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:bold}
+.bd.g{background:#d8f3e4;color:#14633a}.bd.r{background:#fbdcdf;color:#9b1c28}.bd.y{background:#fdeebb;color:#7a5600}
+.av{display:inline-block;width:24px;height:24px;line-height:24px;text-align:center;border-radius:50%;background:var(--pri);color:#fff;font-size:11px;margin-right:4px}
+.toast{position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:20px;z-index:20}
+#md{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:15;overflow:auto;padding:16px}
+#md .card{max-width:420px;margin:auto}
+nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-top:1px solid var(--bd);border-bottom:0;justify-content:space-around;overflow:visible;gap:2px;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav a{flex:1;text-align:center;font-size:11px;padding:5px 2px;border-radius:12px;background:none}
+nav a span{display:block;font-size:20px}
+nav a.on{background:var(--sun);color:#1f2a44}
+main{padding-bottom:90px}
+.grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.grid2 a{background:var(--bg);border-radius:12px;padding:12px 4px;text-align:center;font-size:12px;cursor:pointer}
+.grid2 a span{display:block;font-size:22px}
+@media print{#app{display:none}#md{position:static;background:#fff;padding:0}}
+@media print{.nop,header,nav{display:none!important}.lh{display:block}body{background:#fff;color:#000}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const $=s=>document.querySelector(s);
+const DB={get(k,d){try{const v=localStorage.getItem('sk_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('sk_'+k,JSON.stringify(v))}catch(e){alert('Storage full or blocked')}}};
+const ROLES=['admin','teacher','parent','student','librarian','bursar','sickbay'];
+const today=()=>new Date().toISOString().slice(0,10);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function H(s){s='sk$'+s;if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let h=5381;for(const c of s)h=(h*33)^c.charCodeAt(0);return'f'+(h>>>0).toString(16)}
+
+/* Modules: f = fields (# number, @ date, =a/b select, ! auto-filled with user name); p = permission per role (r read, w write) */
+const M={
+students:{t:'Students',f:'name,class,parent,gender=F/M',p:{admin:'w',teacher:'r',parent:'r',librarian:'r',bursar:'r',sickbay:'r'}},
+staff:{t:'Staff',f:'name,role,phone',p:{admin:'w'}},
+timetable:{t:'Timetable',f:'class,day=Mon/Tue/Wed/Thu/Fri,subject,time',p:{admin:'w',teacher:'r',parent:'r',student:'r'}},
+attendance:{t:'Attendance',f:'student,date@,status=Present/Absent/Late',p:{admin:'w',teacher:'w',parent:'r',student:'r'}},
+grades:{t:'Grades',f:'student,subject,score#,published=No/Yes',p:{admin:'w',teacher:'w',parent:'r',student:'r'}},
+homework:{t:'Homework',f:'class,title,due@',p:{admin:'r',teacher:'w',parent:'r',student:'r'}},
+fees:{t:'Fees',f:'student,term,amount#,paid#',p:{admin:'w',bursar:'w',parent:'r'}},
+expenses:{t:'Expenses',f:'item,amount#,date@',p:{admin:'r',bursar:'w'}},
+books:{t:'Library Books',f:'title,author,copies#',p:{admin:'r',librarian:'w',student:'r'}},
+loans:{t:'Book Loans',f:'book,student,due@,returned=No/Yes',p:{admin:'r',librarian:'w'}},
+health:{t:'Sick Bay Visits',f:'student,symptom,treatment,date@',p:{admin:'r',sickbay:'w',parent:'r'}},
+meds:{t:'Medicine Stock',f:'name,stock#',p:{admin:'r',sickbay:'w'}},
+messages:{t:'Messages',f:'by!,to,text',p:{admin:'w',teacher:'a',parent:'a',bursar:'a',librarian:'a',sickbay:'a',student:'r'}},
+notices:{t:'Notices',f:'title,body,priority=Normal/Urgent',p:{admin:'w',teacher:'r',parent:'r',student:'r',librarian:'r',bursar:'r',sickbay:'r'}},
+payments:{t:'Pay Fees',f:'student,amount#,method=Bank transfer/Cash/Card,reference,status=Pending/Confirmed',p:{admin:'r',bursar:'w',parent:'a'}},
+submissions:{t:'Assignments Handed In',f:'student,assignment,answer,feedback',p:{admin:'r',teacher:'w',student:'a'}},
+exams:{t:'Exam Papers',f:'title,class,subject,date@,questions,status=Sent/Printed',p:{admin:'r',teacher:'w',librarian:'w'}},
+clearance:{t:'Exam Clearance',f:'student,term,status=Cleared/Not cleared,code',p:{admin:'r',bursar:'w',librarian:'r',teacher:'r',parent:'r',student:'r'}},
+scans:{t:'Exam Attendance',f:'student,by,time',p:{admin:'r',teacher:'r',librarian:'r',bursar:'r'}},
+scan:{t:'Scan Cards',p:{admin:'r',teacher:'r',librarian:'r',bursar:'r'},sp:1},
+events:{t:'Events Calendar',f:'title,date@,type=Event/Holiday/Exam/Meeting',p:{admin:'w',teacher:'r',parent:'r',student:'r',librarian:'r',bursar:'r',sickbay:'r'}},
+admissions:{t:'Admissions',f:'applicant,parent,class,phone,status=Pending/Approved/Rejected',p:{admin:'w'}},
+rewards:{t:'Star Rewards',f:'student,reason,stars#',p:{admin:'w',teacher:'w',parent:'r',student:'r'}},
+reports:{t:'Report Cards',p:{admin:'r',teacher:'r',parent:'r',student:'r'},sp:1},
+audit:{t:'Audit Log',p:{admin:'r'},sp:1},
+ai:{t:'AI Assistant',p:{admin:'w'},sp:1}
+};
+const fl=m=>m.f.split(',').map(s=>{const a=/!$/.test(s);s=s.replace('!','');let[k,o]=s.split('=');let t='text';if(/#$/.test(k)){t='number';k=k.slice(0,-1)}else if(/@$/.test(k)){t='date';k=k.slice(0,-1)}return{k,l:k[0].toUpperCase()+k.slice(1),t,a,o:o&&o.split('/')}});
+
+let U=null,fails=0,lock=0,last=Date.now();
+const S={tab:'home',q:'',chat:[{b:1,t:'Hi! Ask about fees, attendance, books, health visits or top students. Say "draft notice about sports day" and I will write one.'}]};
+function log(a){const l=DB.get('audit',[]);l.unshift({t:new Date().toLocaleString(),u:U?U.u:'-',a});DB.set('audit',l.slice(0,300))}
+
+async function seed(){
+if(DB.get('users'))return;
+const h=await H('098765');
+const mk=(u,name)=>({u,name,role:u,h});
+DB.set('users',[mk('admin','Head Admin'),mk('teacher','Mr Adeyemi'),mk('parent','Mrs Okoro'),mk('student','Ada Okoro'),mk('librarian','Ms Eze'),mk('bursar','Mr Musa'),mk('sickbay','Nurse Joy')]);
+const d=today();
+DB.set('students',[{id:1,name:'Ada Okoro',class:'Class 3',parent:'Mrs Okoro',gender:'F'},{id:2,name:'Tunde Bello',class:'Class 3',parent:'Mr Bello',gender:'M'},{id:3,name:'Zainab Musa',class:'Class 2',parent:'Mrs Musa',gender:'F'}]);
+DB.set('staff',[{id:1,name:'Mr Adeyemi',role:'Teacher',phone:'08000000001'},{id:2,name:'Ms Eze',role:'Librarian',phone:'08000000002'}]);
+DB.set('timetable',[{id:1,class:'Class 3',day:'Mon',subject:'Maths',time:'08:00'},{id:2,class:'Class 3',day:'Mon',subject:'English',time:'09:00'}]);
+DB.set('attendance',[{id:1,student:'Ada Okoro',date:d,status:'Present'},{id:2,student:'Tunde Bello',date:d,status:'Absent'}]);
+DB.set('grades',[{id:1,student:'Ada Okoro',subject:'Maths',score:86},{id:2,student:'Tunde Bello',subject:'Maths',score:72},{id:3,student:'Ada Okoro',subject:'English',score:91}]);
+DB.set('homework',[{id:1,class:'Class 3',title:'Fractions worksheet',due:d}]);
+DB.set('fees',[{id:1,student:'Ada Okoro',term:'Term 1',amount:50000,paid:50000},{id:2,student:'Tunde Bello',term:'Term 1',amount:50000,paid:20000},{id:3,student:'Zainab Musa',term:'Term 1',amount:45000,paid:0}]);
+DB.set('expenses',[{id:1,item:'Chalk and markers',amount:8000,date:d}]);
+DB.set('books',[{id:1,title:'Charlotte\'s Web',author:'E. B. White',copies:4},{id:2,title:'The Gruffalo',author:'Julia Donaldson',copies:2}]);
+DB.set('loans',[{id:1,book:'The Gruffalo',student:'Ada Okoro',due:'2020-01-01',returned:'No'}]);
+DB.set('health',[{id:1,student:'Tunde Bello',symptom:'Headache',treatment:'Rest and water',date:d}]);
+DB.set('meds',[{id:1,name:'Paracetamol',stock:30},{id:2,name:'Bandages',stock:6}]);
+DB.set('messages',[]);DB.set('events',[{id:1,title:'Sports Day',date:d,type:'Event'}]);DB.set('admissions',[{id:1,applicant:'Chidi Obi',parent:'Mr Obi',class:'Class 1',phone:'08000000003',status:'Pending'}]);DB.set('rewards',[{id:1,student:'Ada Okoro',reason:'Helping a classmate',stars:3}]);
+DB.set('notices',[{id:1,title:'Welcome back',body:'Classes resume Monday at 8:00.'}]);
+}
+
+/* ---------- auth ---------- */
+const loginV=()=>`<div class="card lg"><svg width=64 height=64 viewBox="0 0 64 64"><circle cx=32 cy=32 r=30 fill="#f2a900"/><circle cx=32 cy=32 r=19 fill="#0b7a75"/><path d="M32 18l4 10h10l-8 6 3 10-9-6-9 6 3-10-8-6h10z" fill="#fff"/></svg><h2>Summer Kids Junior School</h2><p class=m>Growing bright minds · Sign in to your portal</p>
+<select id=lu>${ROLES.map(r=>`<option>${r}</option>`).join('')}</select>
+<input id=lp type=password placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
+<button onclick="doLogin()">Sign in</button><p class=m id=le></p>
+<p class=m>Demo passcode: 098765. Change it after your first sign-in.</p></div>`;
+async function doLogin(){
+const le=$('#le');
+if(Date.now()<lock){le.textContent='Too many attempts. Wait a minute and try again.';return}
+const name=$('#lu').value,u=DB.get('users',[]).find(x=>x.u===name);
+if(u&&u.h===await H($('#lp').value)){U=u;fails=0;last=Date.now();log('login');S.tab='home';draw()}
+else{fails++;log('failed login: '+name);if(fails>=5){lock=Date.now()+60000;fails=0}le.textContent='Wrong password. Check it and try again.'}
+}
+function logout(){log('logout');U=null;draw()}
+setInterval(()=>{if(U&&Date.now()-last>600000){log('session timeout');U=null;draw()}},15000);
+['click','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>last=Date.now()));
+
+/* ---------- data helpers ---------- */
+const sum=(a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0);
+const kids=()=>DB.get('students',[]).filter(s=>s.parent===U.name).map(s=>s.name);
+function rowsOf(k){
+let r=DB.get(k,[]);
+if(U.role==='parent'){if(k==='students')r=r.filter(x=>x.parent===U.name);else if(r[0]&&'student' in r[0]){const kd=kids();r=r.filter(x=>kd.includes(x.student))}}
+if(U.role==='student'&&r[0]&&'student' in r[0])r=r.filter(x=>x.student===U.name);
+if(k==='messages'&&U.role!=='admin')r=r.filter(x=>x.by===U.name||x.to===U.name||x.to===U.role||x.to==='All');
+if(k==='grades'&&['parent','student'].includes(U.role))r=r.filter(x=>x.published!=='No');
+return r;
+}
+
+/* ---------- shell ---------- */
+function draw(){
+document.documentElement.dataset.t=DB.get('theme','light');document.body.style.fontSize=DB.get('big',false)?'18px':'';
+const a=$('#app');
+if(!U){a.innerHTML=loginV();return}
+const ks=['home',...Object.keys(M).filter(k=>M[k].p[U.role]),'tools'];
+if(!ks.includes(S.tab))S.tab='home';
+const pk=(PK[U.role]||['home']).filter(k=>ks.includes(k));
+const nm=k=>k==='home'?'Home':k==='tools'?'Account':M[k].t;
+const body=S.tab==='home'?home():S.tab==='tools'?tools():S.tab==='ai'?aiV():S.tab==='audit'?auditV():S.tab==='reports'?repV():S.tab==='scan'?scanV():view(S.tab);
+a.innerHTML=`<header class=nop><b>🌞 Summer Kids · ${U.role}</b><span><button onclick="bell()">🔔${alerts().length||''}</button> <button onclick="big()">A+</button> <button onclick="theme()">◐</button> <button onclick="logout()">Sign out</button></span></header>
+<nav class=nop>${pk.map(k=>`<a class="${k===S.tab?'on':''}" onclick="go('${k}')"><span>${IC[k]||'•'}</span>${lab(k)}</a>`).join('')}<a onclick="more()" class="${pk.includes(S.tab)?'':'on'}"><span>☰</span>More</a></nav>
+<main><div class=lh><h2>Summer Kids Junior School</h2></div>${body}</main>`;
+if(M[S.tab]&&!M[S.tab].sp)tbl();
+}
+const go=k=>{S.tab=k;S.q='';draw()};
+function theme(){DB.set('theme',DB.get('theme','light')==='light'?'dark':'light');draw()}
+
+/* ---------- dashboards ---------- */
+function stats(){
+const R=rowsOf,fe=R('fees'),col=sum(fe,'paid'),due=sum(fe,'amount')-col,ex=sum(DB.get('expenses',[]),'amount');
+const ab=DB.get('attendance',[]).filter(x=>x.date===today()&&x.status==='Absent').length;
+const sc=R('grades'),avg=sc.length?Math.round(sum(sc,'score')/sc.length):0;
+const ln=DB.get('loans',[]).filter(x=>x.returned!=='Yes');
+const o={
+admin:[['Students',DB.get('students',[]).length],['Staff',DB.get('staff',[]).length],['Fees collected',col],['Outstanding',due],['Absent today',ab]],
+teacher:[['Students',DB.get('students',[]).length],['Homework set',DB.get('homework',[]).length],['Absent today',ab]],
+parent:[['Children',R('students').length],['Fees due',due],['Average score',avg]],
+student:[['Average score',avg],['Homework',DB.get('homework',[]).length],['Books out',ln.filter(x=>x.student===U.name).length]],
+librarian:[['Titles',DB.get('books',[]).length],['On loan',ln.length],['Overdue',ln.filter(x=>x.due<today()).length]],
+bursar:[['Collected',col],['Outstanding',due],['Expenses',ex],['Net',col-ex]],
+sickbay:[['Visits',DB.get('health',[]).length],['Low stock',DB.get('meds',[]).filter(x=>x.stock<10).length]]
+};
+return{s:o[U.role]||[],col,due};
+}
+function home(){
+const{s,col,due}=stats(),pct=col+due?Math.round(col/(col+due)*100):0,n=DB.get('notices',[]).slice(-3).reverse();
+return`<h3>Hello, ${esc(U.name)}</h3><div class=grid>${s.map(x=>`<div class=st><span class=m>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>
+${['admin','bursar','parent'].includes(U.role)?`<div class=card><span class=m>Fees collected: ${pct}%</span><div class=bar><i style="width:${pct}%"></i></div></div>`:''}
+${feeTbl()}${chart()}${ev()}<div class=card><b>Latest notices</b>${n.map(x=>`<p><b>${esc(x.title)}</b><br><span class=m>${esc(x.body)}</span></p>`).join('')||'<p class=m>No notices yet.</p>'}</div>${board()}${tl()}`;
+}
+
+/* ---------- generic table module ---------- */
+const inp=f=>`<label>${f.l}</label>`+(f.o?`<select id="f_${f.k}">${f.o.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="f_${f.k}" type="${f.t}" ${f.k==='student'?'list=stu':f.k==='to'?'list=tos':f.k==='assignment'?'list=hw':''} ${f.t==='date'?`value="${today()}"`:''}>`);
+function view(k){
+const m=M[k],w=m.p[U.role]==='w',ad=w||m.p[U.role]==='a',F=fl(m);
+return`<h3>${m.t}</h3>
+<div class="row nop"><input placeholder="Search…" oninput="S.q=this.value;tbl()"><button onclick="csv()">Export CSV</button><button onclick="print()">Print</button>${extra(k,w)}</div>
+${ad?`<details class="card nop"><summary>Add a record</summary>${F.filter(f=>!f.a).map(inp).join('')}<button onclick="add()">Save record</button></details>`:''}
+<div class="card sc"><table><thead><tr>${F.map(f=>`<th>${f.l}</th>`).join('')}<th class=nop></th></tr></thead><tbody id=tb></tbody></table></div>
+${hints(k)}<datalist id=stu>${stuList().map(s=>`<option>${esc(s.name)}</option>`).join('')}</datalist>`;
+}
+function tbl(){
+const m=M[S.tab],F=fl(m),w=m.p[U.role]==='w',q=(S.q||'').toLowerCase();
+let r=rowsOf(S.tab);if(q)r=r.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
+$('#tb').innerHTML=r.map(x=>`<tr>${F.map(f=>`<td>${cell(f.k,x[f.k])}</td>`).join('')}<td class=nop>${acts(x)}${w?`<a onclick="ed(${x.id})">✎</a><a onclick="del(${x.id})">🗑</a>`:''}</td></tr>`).join('')||`<tr><td colspan=9 class=m>No records yet. ${w?'Use "Add a record" to start.':''}</td></tr>`;
+}
+const canW=()=>M[S.tab]&&M[S.tab].p[U.role]==='w';
+const canA=()=>M[S.tab]&&['w','a'].includes(M[S.tab].p[U.role]);
+function add(){
+if(!canA())return;
+const F=fl(M[S.tab]),o={id:Date.now()+Math.floor(Math.random()*999)};
+for(const f of F){const v=f.a?U.name:$('#f_'+f.k).value.trim();o[f.k]=f.t==='number'?+v:v}
+if(F.some(f=>!f.a&&o[f.k]===''))return alert('Please fill in every field.');
+if(S.tab==='payments'){if(U.role==='parent'&&!kids().includes(o.student))return alert('Choose your own child.');if(U.role!=='bursar')o.status='Pending'}
+if(S.tab==='submissions'&&U.role==='student')o.student=U.name;
+if(S.tab==='messages'&&U.role!=='admin'&&String(o.to).toLowerCase()==='all')return alert('Only the admin can message everyone.');
+const r=DB.get(S.tab,[]);r.push(o);DB.set(S.tab,r);hook(o);log('add '+S.tab);draw();toast('Saved');
+}
+function del(id){if(!canW()||!confirm('Delete this record?'))return;DB.set(S.tab,DB.get(S.tab,[]).filter(x=>x.id!==id));log('delete '+S.tab);draw();toast('Deleted')}
+function ed(id){
+if(!canW())return;
+const r=DB.get(S.tab,[]),x=r.find(y=>y.id===id);if(!x)return;
+for(const f of fl(M[S.tab]).filter(f=>!f.a)){const v=prompt(f.l,x[f.k]);if(v===null)return;x[f.k]=f.t==='number'?+v:v.trim()}
+DB.set(S.tab,r);log('edit '+S.tab);draw();toast('Updated');
+}
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
+function csv(){
+const F=fl(M[S.tab]),r=rowsOf(S.tab);
+dl(S.tab+'.csv',[F.map(f=>f.k).join(','),...r.map(x=>F.map(f=>'"'+String(x[f.k]).replace(/"/g,'""')+'"').join(','))].join('\n'),'text/csv');
+log('export '+S.tab);
+}
+
+/* ---------- admin: audit + AI assistant ---------- */
+const auditV=()=>`<h3>Audit Log</h3><div class="card sc"><table><tr><th>Time</th><th>User</th><th>Action</th></tr>${DB.get('audit',[]).slice(0,100).map(x=>`<tr><td>${esc(x.t)}</td><td>${esc(x.u)}</td><td>${esc(x.a)}</td></tr>`).join('')}</table></div>`;
+const aiV=()=>`<h3>🤖 AI Assistant</h3><div class=card>${S.chat.map(c=>`<div class="${c.b?'bot':'me'}">${esc(c.t).replace(/\n/g,'<br>')}</div>`).join('')}</div>
+<div class=row><input id=aq placeholder="Ask about fees, attendance…" onkeydown="if(event.key==='Enter')send()"><button onclick="send()">Send</button></div>
+<div class=row>${['Who owes fees?','Who is absent today?','Overdue books','Top student','How many students?','Draft notice about sports day'].map(x=>`<button class=ch onclick="$('#aq').value='${x}';send()">${x}</button>`).join('')}</div>`;
+function send(){const q=$('#aq').value.trim();if(!q)return;S.chat.push({t:q},{b:1,t:ask(q)});draw()}
+function ask(q){
+const l=q.toLowerCase(),st=DB.get('students',[]);
+let m=l.match(/notice about (.+)/);
+if(m){const t=m[1].replace(/[?.!]+$/,''),T=t[0].toUpperCase()+t.slice(1);const n=DB.get('notices',[]);n.push({id:Date.now(),title:T,body:`Dear parents, please note our upcoming ${t}. Details and times will follow. Thank you for your support.`});DB.set('notices',n);log('AI drafted notice');return`I added a notice titled "${T}" to Notices. You can edit it there.`}
+if(/owe|defaulter|balance|fee/.test(l)){const d=DB.get('fees',[]).filter(x=>x.amount>x.paid);return d.length?'Outstanding fees:\n'+d.map(x=>`${x.student}: ${x.amount-x.paid} (${x.term})`).join('\n'):'Everyone is fully paid.'}
+if(/absent|attendance/.test(l)){const a=DB.get('attendance',[]).filter(x=>x.date===today()&&x.status==='Absent');return a.length?'Absent today: '+a.map(x=>x.student).join(', '):'No absences recorded today.'}
+if(/overdue|book|library/.test(l)){const o=DB.get('loans',[]).filter(x=>x.returned!=='Yes'&&x.due<today());return o.length?'Overdue:\n'+o.map(x=>`${x.book} (${x.student}, due ${x.due})`).join('\n'):'No overdue books.'}
+if(/top|best/.test(l)){const g={};DB.get('grades',[]).forEach(x=>{(g[x.student]=g[x.student]||[]).push(+x.score)});const a=Object.entries(g).map(([n,v])=>[n,v.reduce((s,y)=>s+y,0)/v.length]).sort((x,y)=>y[1]-x[1]);return a.length?`Top student: ${a[0][0]} (average ${Math.round(a[0][1])}).`:'No grades recorded yet.'}
+if(/class/.test(l)){const c=l.match(/class\s*(\d+)/);if(c)return`Class ${c[1]} has ${st.filter(s=>s.class.toLowerCase()==='class '+c[1]).length} students.`}
+if(/how many|students|enrol/.test(l))return`There are ${st.length} students and ${DB.get('staff',[]).length} staff.`;
+if(/sick|health|clinic/.test(l))return`${DB.get('health',[]).length} sick bay visits recorded. Low medicine items: ${DB.get('meds',[]).filter(x=>x.stock<10).map(x=>x.name).join(', ')||'none'}.`;
+return'I can answer about fees, absences, overdue books, top students, class sizes and sick bay, or draft a notice. Try "draft notice about open day".';
+}
+
+/* ---------- account + admin tools ---------- */
+function tools(){
+return`<h3>Account</h3><div class=card><b>Change password</b><input id=op type=password placeholder="Current password"><input id=np type=password placeholder="New password (8+ characters)"><button onclick="chpw()">Update password</button><p class=m id=pm></p></div>
+${helpC()}${U.role==='admin'?`<div class=card><b>Backup and restore</b><p class=m>Backups contain all school data. Store them safely.</p><button onclick="bk()">Download backup</button> <button onclick="promo()">Promote all classes</button> <input type=file id=rf accept=.json onchange="rs(this)"><button onclick="rst()" style="background:var(--bad)">Reset to demo data</button></div>`:''}`;
+}
+async function chpw(){
+const us=DB.get('users',[]),u=us.find(x=>x.u===U.u),n=$('#np').value;
+if(u.h!==await H($('#op').value))return $('#pm').textContent='Current password is wrong.';
+if(n.length<8)return $('#pm').textContent='Use at least 8 characters.';
+u.h=await H(n);DB.set('users',us);U=u;log('password changed');$('#pm').textContent='Password updated.';
+}
+function bk(){if(U.role!=='admin')return;const o={};Object.keys(localStorage).filter(k=>k.startsWith('sk_')).forEach(k=>o[k]=localStorage.getItem(k));dl('school-backup-'+today()+'.json',JSON.stringify(o),'application/json');log('backup')}
+function rs(i){
+if(U.role!=='admin'||!i.files[0]||!confirm('Replace all current data with this backup?'))return;
+const r=new FileReader();
+r.onload=()=>{try{const o=JSON.parse(r.result);Object.keys(o).filter(k=>k.startsWith('sk_')).forEach(k=>{JSON.parse(o[k]);localStorage.setItem(k,o[k])});log('restore');alert('Restored. Sign in again.');U=null;draw()}catch(e){alert('That file is not a valid backup.')}};
+r.readAsText(i.files[0]);
+}
+function rst(){if(U.role!=='admin'||!confirm('Erase everything and reload demo data?'))return;Object.keys(localStorage).filter(k=>k.startsWith('sk_')).forEach(k=>localStorage.removeItem(k));location.reload()}
+
+
+const cell=(k,v)=>{v=esc(v);if(/^(status|returned|priority)$/.test(k)){const c=/^(Present|Yes|Normal|Approved|Cleared|Confirmed|Printed)$/.test(v)?'g':/Absent|Urgent|Rejected|Not cleared/.test(v)?'r':'y';return`<span class="bd ${c}">${v}</span>`}if(k==='name'||k==='student'||k==='applicant')return`<span class=av>${v.split(' ').map(w=>w[0]).join('').slice(0,2)}</span>${v}`;return v};
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}
+const closeM=()=>{const m=$('#md');if(m)m.remove()};
+function modal(h){closeM();document.body.insertAdjacentHTML('beforeend',`<div id=md><div class=card>${h}<div class=nop><button onclick="print()">Print</button> <button onclick="closeM()" class=ch>Close</button></div></div></div>`);document.querySelectorAll('#md .qr').forEach(e=>{e.innerHTML='';if(window.QRCode)new QRCode(e,{text:e.dataset.t,width:110,height:110})})}
+const big=()=>{DB.set('big',!DB.get('big',false));draw()};
+function alerts(){const a=[],R=rowsOf;
+DB.get('notices',[]).filter(n=>n.priority==='Urgent').forEach(n=>a.push('Urgent notice: '+n.title));
+const fe=R('fees').filter(x=>x.amount>x.paid);if(fe.length&&M.fees.p[U.role])a.push(fe.length+' fee balance(s) outstanding');
+const ab=R('attendance').filter(x=>x.date===today()&&x.status==='Absent');if(ab.length&&M.attendance.p[U.role])a.push('Absent today: '+ab.map(x=>x.student).join(', '));
+const ov=DB.get('loans',[]).filter(x=>x.returned!=='Yes'&&x.due<today());if(ov.length&&['librarian','admin'].includes(U.role))a.push(ov.length+' overdue book(s)');
+const ms=DB.get('meds',[]).filter(x=>x.stock<10);if(ms.length&&['sickbay','admin'].includes(U.role))a.push('Low stock: '+ms.map(x=>x.name).join(', '));
+const ad=DB.get('admissions',[]).filter(x=>x.status==='Pending');if(ad.length&&U.role==='admin')a.push(ad.length+' admission(s) pending');
+const mm=rowsOf('messages').filter(x=>x.by!==U.name);if(mm.length&&M.messages.p[U.role])a.push(mm.length+' message(s) in Messages');
+return a}
+const bell=()=>modal('<h3>Notifications</h3>'+(alerts().map(x=>`<p>• ${esc(x)}</p>`).join('')||'<p class=m>You are all caught up.</p>'));
+function rcpt(id){const x=DB.get('fees',[]).find(y=>y.id===id);if(!x)return;modal(`<h3>Summer Kids Junior School</h3><h4>Fee Receipt R${String(x.id).slice(-5)}</h4><p>Student: <b>${esc(x.student)}</b><br>Term: ${esc(x.term)}<br>Billed: ${x.amount}<br>Paid: <b>${x.paid}</b><br>Balance: ${x.amount-x.paid}<br>Date: ${today()}</p><p class=m>Issued by ${esc(U.name)}<br><br>__________________ Bursar's signature</p>`)}
+function allP(){const a=DB.get('attendance',[]);DB.get('students',[]).forEach((s,i)=>{if(!a.some(x=>x.student===s.name&&x.date===today()))a.push({id:Date.now()+i,student:s.name,date:today(),status:'Present'})});DB.set('attendance',a);log('bulk attendance');draw();toast('Everyone marked present')}
+function promo(){if(U.role!=='admin'||!confirm('Move every student up one class?'))return;const s=DB.get('students',[]);s.forEach(x=>{const m=x.class.match(/(\d+)$/);if(m)x.class='Class '+(+m[1]+1)});DB.set('students',s);log('promoted classes');toast('All students promoted')}
+function chart(){if(!M.grades.p[U.role])return'';const g={};rowsOf('grades').forEach(x=>(g[x.student]=g[x.student]||[]).push(+x.score));const e=Object.entries(g);if(!e.length)return'';return`<div class=card><b>Average score by student</b>${e.map(([n,v])=>{const a=Math.round(v.reduce((s,y)=>s+y,0)/v.length);return`<p class=m>${esc(n)} · ${a}%</p><div class=bar><i style="width:${a}%;background:${a>=70?'var(--pri)':a>=50?'var(--sun)':'var(--bad)'}"></i></div>`}).join('')}</div>`}
+function board(){const r=DB.get('rewards',[]);if(!r.length||!M.rewards.p[U.role])return'';const t={};r.forEach(x=>t[x.student]=(t[x.student]||0)+(+x.stars||0));return`<div class=card><b>⭐ Star leaderboard</b>${Object.entries(t).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,v])=>`<p>${esc(n)} <b>${v}</b></p>`).join('')}</div>`}
+const tl=()=>U.role==='admin'?`<div class=card><b>Recent activity</b>${DB.get('audit',[]).slice(0,5).map(x=>`<p class=m>${esc(x.t)} · ${esc(x.u)} · ${esc(x.a)}</p>`).join('')}</div>`:'';
+const ev=()=>{const e=DB.get('events',[]).filter(x=>x.date>=today()).sort((a,b)=>a.date<b.date?-1:1).slice(0,4);return e.length?`<div class=card><b>📅 Upcoming</b>${e.map(x=>`<p>${esc(x.date)} · ${esc(x.title)} <span class=m>${esc(x.type)}</span></p>`).join('')}</div>`:''};
+function helpC(){const h={admin:'Use Students, Fees and Admissions to manage the school. Ask the AI Assistant for quick answers. Back up often.',teacher:'Open Attendance and tap "Mark all present", then change absentees. Record grades and stars after each lesson.',parent:'See your child\'s attendance, grades, fees and report card. Tap 🧾 on a fee row for a receipt.',student:'Check your timetable, homework and star points. Open Report Cards to see your results.',librarian:'Add books, then record loans. Set Returned to Yes when a book comes back.',bursar:'Record payments in Fees. Tap 🧾 to print a receipt.',sickbay:'Log each visit and keep medicine stock up to date.'};return`<div class=card><b>Quick guide</b><p class=m>${h[U.role]}</p></div>`}
+function repV(){
+let st=DB.get('students',[]);
+if(U.role==='parent')st=st.filter(s=>s.parent===U.name);
+if(U.role==='student')st=st.filter(s=>s.name===U.name);
+if(!S.rs||!st.some(s=>s.name===S.rs))S.rs=st[0]&&st[0].name;
+const s=st.find(x=>x.name===S.rs);
+if(!s)return'<h3>Report Cards</h3><p class=m>No students to show yet.</p>';
+const G=DB.get('grades',[]).filter(g=>!['parent','student'].includes(U.role)||g.published!=='No'),avg=n=>{const a=G.filter(g=>g.student===n);return a.length?sum(a,'score')/a.length:0};
+const rank=DB.get('students',[]).filter(x=>x.class===s.class).map(x=>[x.name,avg(x.name)]).sort((a,b)=>b[1]-a[1]).findIndex(x=>x[0]===s.name)+1;
+const mine=G.filter(g=>g.student===s.name),av=Math.round(avg(s.name)),gr=n=>n>=70?'A':n>=60?'B':n>=50?'C':n>=40?'D':'F';
+const at=DB.get('attendance',[]).filter(a=>a.student===s.name),pc=at.length?Math.round(at.filter(a=>a.status!=='Absent').length/at.length*100):0;
+const fe=DB.get('fees',[]).filter(f=>f.student===s.name),due=sum(fe,'amount')-sum(fe,'paid');
+const stars=sum(DB.get('rewards',[]).filter(r=>r.student===s.name),'stars');
+const rm=av>=70?'Excellent work. Keep it up!':av>=50?'Good effort. More practice will help.':'Needs extra support. Please meet the class teacher.';
+return`<h3>Report Card and Profile</h3><div class=nop><select onchange="S.rs=this.value;draw()">${st.map(x=>`<option ${x.name===S.rs?'selected':''}>${esc(x.name)}</option>`).join('')}</select><button onclick="print()">Print</button></div>
+<div class=card><h3 style="text-align:center">Summer Kids Junior School</h3><p><span class=av>${esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><b>${esc(s.name)}</b> · ${esc(s.class)}<br><span class=m>Parent: ${esc(s.parent)} · Attendance ${pc}% · Fees due ${due} · ⭐ ${stars}</span></p>
+<div class=sc><table><tr><th>Subject</th><th>Score</th><th>Grade</th></tr>${mine.map(g=>`<tr><td>${esc(g.subject)}</td><td>${esc(g.score)}</td><td>${gr(g.score)}</td></tr>`).join('')||'<tr><td colspan=3 class=m>No grades yet</td></tr>'}</table></div>
+<p><b>Average ${av}% (${gr(av)})</b> · Position ${rank||'-'} in ${esc(s.class)}</p><p>Teacher's comment: ${rm}</p>
+<p class=m>Class teacher: ____________ Head teacher: ____________<br>Verification code: ${(s.id*7919+av*31).toString(36).toUpperCase()}</p></div>
+<div class=card style="max-width:300px;border-top:6px solid var(--sun)"><b>Summer Kids Junior School</b><p><span class=av>${esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><b>${esc(s.name)}</b><br>${esc(s.class)} · ID SK-${String(s.id).padStart(4,'0')}<br><span class=m>Parent: ${esc(s.parent)}</span></p></div>`}
+
+const stuList=()=>{const a=DB.get('students',[]);return U.role==='parent'?a.filter(x=>x.parent===U.name):U.role==='student'?a.filter(x=>x.name===U.name):a};
+function hints(k){if(k==='messages')return`<p class=m>Send to: All (admin only), a role (parent, teacher, student, bursar, librarian, sickbay, admin) or one person's name. Parents can reply here too.</p><datalist id=tos>${['All',...ROLES,...DB.get('users',[]).map(u=>u.name)].map(x=>`<option>${esc(x)}</option>`).join('')}</datalist>`;if(k==='submissions')return`<datalist id=hw>${DB.get('homework',[]).map(h=>`<option>${esc(h.title)}</option>`).join('')}</datalist>`;return''}
+function msg(to,text,by){const m=DB.get('messages',[]);m.push({id:Date.now()+Math.floor(Math.random()*9999),by:by||'System',to,text});DB.set('messages',m)}
+function hook(o){const t=S.tab;if(t==='payments')msg('bursar',`${U.name} sent ${o.amount} for ${o.student} (${o.method}). Please confirm.`,U.name);if(t==='submissions')msg('teacher',`${o.student} handed in "${o.assignment}".`,U.name);if(t==='exams')msg('librarian',`Exam "${o.title}" (${o.class}) sent for printing.`,U.name)}
+function extra(k,w){let b='';if(k==='attendance'&&w)b+='<button onclick="allP()">Mark all present</button>';if(k==='grades'&&w)b+='<button onclick="pubAll()">Publish marks</button>';if(k==='clearance'&&U.role==='bursar')b+='<button onclick="genClear()">Generate and send to librarian</button>';if(k==='clearance'&&['librarian','admin'].includes(U.role))b+='<button onclick="allCards()">Print all cards</button>';if(k==='fees'&&U.role==='bursar')b+='<button onclick="remind()">Remind parents</button>';return b}
+const acts=x=>{const t=S.tab,b=(f,i)=>`<a onclick="${f}(${x.id})">${i}</a>`;return(t==='fees'?b('rcpt','🧾'):'')+(t==='clearance'?b('card1','🎫'):'')+(t==='exams'?b('paper','🖨'):'')+(t==='payments'&&U.role==='bursar'&&x.status!=='Confirmed'?b('conf','✔'):'')};
+function pubAll(){if(!['teacher','admin'].includes(U.role))return;const g=DB.get('grades',[]);g.forEach(x=>x.published='Yes');DB.set('grades',g);DB.get('students',[]).forEach(s=>{msg(s.parent,`New marks are published for ${s.name}. Open Report Cards to view.`,U.name);msg(s.name,'Your new marks are published. Open Report Cards.',U.name)});log('marks published');draw();toast('Marks published')}
+function remind(){const st=DB.get('students',[]);let n=0;DB.get('fees',[]).filter(x=>x.amount>x.paid).forEach(x=>{const s=st.find(y=>y.name===x.student);if(s){msg(s.parent,`Fee reminder: ${x.student} owes ${x.amount-x.paid} for ${x.term}. Please pay in Pay Fees or reply here.`,U.name);n++}});log('fee reminders');toast(n+' reminder(s) sent')}
+function conf(id){if(U.role!=='bursar')return;const p=DB.get('payments',[]),x=p.find(y=>y.id===id);if(!x||x.status==='Confirmed')return;x.status='Confirmed';DB.set('payments',p);const f=DB.get('fees',[]),r=f.find(y=>y.student===x.student&&y.amount>y.paid);if(r){r.paid=Math.min(r.amount,+r.paid+ +x.amount);DB.set('fees',f)}const s=DB.get('students',[]).find(y=>y.name===x.student);if(s)msg(s.parent,`Payment of ${x.amount} for ${x.student} is confirmed. Thank you.`,U.name);log('payment confirmed');draw();toast('Payment confirmed')}
+function genClear(){const f=DB.get('fees',[]),c=DB.get('clearance',[]);let n=0;f.forEach(x=>{const st=+x.paid>=+x.amount?'Cleared':'Not cleared',r=c.find(y=>y.student===x.student&&y.term===x.term);if(r)r.status=st;else c.push({id:Date.now()+n++,student:x.student,term:x.term,status:st,code:Math.random().toString(36).slice(2,8).toUpperCase()})});DB.set('clearance',c);msg('librarian',`Clearance list sent: ${c.filter(y=>y.status==='Cleared').length} cleared student(s). Please print their exam cards.`,U.name);msg('admin','The bursar sent the clearance list to the librarian.',U.name);log('clearance generated');draw();toast('Sent to librarian')}
+const card=c=>`<div class=card style="border-top:6px solid var(--${c.status==='Cleared'?'pri':'bad'});text-align:center"><b>Summer Kids Junior School</b><br><span class=m>Exam clearance card · ${esc(c.term)}</span><p><b>${esc(c.student)}</b><br>${cell('status',c.status)}</p><div class=qr data-t="SK|${c.id}|${c.code}" style="display:inline-block"></div><br><small>SK|${c.id}|${c.code}</small></div>`;
+const card1=id=>{const c=DB.get('clearance',[]).find(x=>x.id===id);if(c)modal(card(c))};
+const allCards=()=>modal('<h3>Exam clearance cards</h3>'+(DB.get('clearance',[]).filter(c=>c.status==='Cleared').map(card).join('')||'<p class=m>No cleared students yet.</p>'));
+function paper(id){const e=DB.get('exams',[]),x=e.find(y=>y.id===id);if(!x)return;if(['librarian','admin'].includes(U.role)&&x.status!=='Printed'&&U.role==='librarian'){x.status='Printed';DB.set('exams',e);msg('teacher',`Exam "${x.title}" has been printed.`,U.name);draw()}modal(`<h3 style="text-align:center">Summer Kids Junior School</h3><h4 style="text-align:center">${esc(x.title)}</h4><p>${esc(x.subject)} · ${esc(x.class)} · ${esc(x.date)}<br>Name: ____________________</p><p style="white-space:pre-wrap">${esc(x.questions)}</p>`)}
+function feeTbl(){if(!['bursar','admin'].includes(U.role))return'';return`<div class="card sc"><b>Fee status of all students</b><table><tr><th>Student</th><th>Billed</th><th>Paid</th><th>Balance</th><th></th></tr>${DB.get('fees',[]).map(x=>{const b=x.amount-x.paid;return`<tr><td>${cell('student',x.student)}</td><td>${x.amount}</td><td>${x.paid}</td><td>${b}</td><td>${b<=0?cell('status','Cleared'):x.paid>0?'<span class="bd y">Part paid</span>':'<span class="bd r">Unpaid</span>'}</td></tr>`}).join('')}</table></div>`}
+function scanV(){return`<h3>Scan Clearance Cards</h3><div class=card><video id=vd playsinline style="width:100%;display:none"></video><button onclick="startScan()">Open camera</button><p class=m>No camera? Type the code printed under the card.</p><input id=sc placeholder="SK|1|ABC123"><button onclick="doScan($('#sc').value)">Check card</button><div id=sr></div></div><div class=card><b>Latest check-ins</b>${DB.get('scans',[]).slice(-5).reverse().map(x=>`<p class=m>${esc(x.time)} · ${esc(x.student)} · ${esc(x.by)}</p>`).join('')||'<p class=m>None yet.</p>'}</div>`}
+async function startScan(){if(!('BarcodeDetector' in window))return toast('Camera scan is not supported here. Type the code.');try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),v=$('#vd');v.srcObject=st;v.style.display='block';await v.play();const bd=new BarcodeDetector({formats:['qr_code']});const t=setInterval(async()=>{const c=await bd.detect(v).catch(()=>[]);if(c[0]){clearInterval(t);st.getTracks().forEach(x=>x.stop());v.style.display='none';doScan(c[0].rawValue)}},400)}catch(e){toast('Camera not available. Type the code.')}}
+function doScan(t){const o=$('#sr'),q=String(t||'').trim().split('|');const c=q[0]==='SK'&&DB.get('clearance',[]).find(x=>String(x.id)===q[1]&&x.code===q[2]);
+if(!c){o.innerHTML='<p class="bd r">Invalid card</p>';return}
+if(c.status!=='Cleared'){o.innerHTML=`<p class="bd r">${esc(c.student)} is not cleared. Send them to the bursar.</p>`;return}
+const sc=DB.get('scans',[]);if(sc.some(x=>x.student===c.student&&x.date===today())){o.innerHTML=`<p class="bd y">${esc(c.student)} was already scanned today.</p>`;return}
+const tm=new Date().toLocaleTimeString();sc.push({id:Date.now(),student:c.student,by:U.name,date:today(),time:today()+' '+tm});DB.set('scans',sc);
+const s=DB.get('students',[]).find(x=>x.name===c.student),tx=`${c.student} checked in and wrote the exam today (${tm}, scanned by ${U.name}).`;
+if(s)msg(s.parent,tx);msg(c.student,tx);msg('teacher',tx);msg('admin',tx);log('scan '+c.student);
+o.innerHTML=`<p class="bd g">${esc(c.student)} verified. Parent, teachers and admin notified.</p>`;toast('Notified')}
+
+const IC={home:'🏠',students:'🎓',staff:'👥',timetable:'🗓️',attendance:'✅',grades:'📝',homework:'📚',fees:'💰',expenses:'🧾',books:'📖',loans:'🔄',health:'🩺',meds:'💊',messages:'💬',notices:'📢',events:'📅',admissions:'📋',rewards:'⭐',reports:'📄',audit:'🔍',ai:'🤖',payments:'💳',submissions:'✏️',exams:'🖨️',clearance:'🎫',scans:'📊',scan:'📷',tools:'⚙️'};
+const SH={reports:'Reports',payments:'Pay Fees',submissions:'Hand in',clearance:'Clearance',attendance:'Attendance',scan:'Scan',tools:'Account',home:'Home'};
+const PK={admin:['home','students','fees','messages'],teacher:['home','attendance','grades','messages'],parent:['home','reports','payments','messages'],student:['home','homework','submissions','reports'],librarian:['home','books','loans','exams'],bursar:['home','fees','clearance','payments'],sickbay:['home','health','meds','messages']};
+const lab=k=>SH[k]||M[k].t;
+function more(){closeM();const ks=['home',...Object.keys(M).filter(k=>M[k].p[U.role]),'tools'];document.body.insertAdjacentHTML('beforeend',`<div id=md onclick="closeM()"><div class=card onclick="event.stopPropagation()"><h3>All sections</h3><div class=grid2>${ks.map(k=>`<a onclick="closeM();go('${k}')"><span>${IC[k]||'•'}</span>${lab(k)}</a>`).join('')}</div><button class=ch onclick="closeM()">Close</button></div></div>`)}
+
+seed().then(draw);
+</script>
+</body>
+</html>

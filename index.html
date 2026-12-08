@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -39,6 +38,7 @@ td a{cursor:pointer;padding:0 4px}
 .me{background:var(--pri);color:#fff;margin-left:auto}
 .ch{background:var(--bg);color:var(--tx);border:1px solid var(--bd);font-size:12px}
 label{font-size:12px;color:var(--mut)}
+textarea{width:100%;font:inherit;padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);margin:4px 0}
 .lh{display:none;text-align:center}
 .lg{border-top:6px solid var(--sun);text-align:center}
 .bd{padding:2px 9px;border-radius:10px;font-size:12px;font-weight:bold}
@@ -63,8 +63,10 @@ main{padding-bottom:90px}
 <body>
 <div id="app"></div>
 <script>
+/* ===== CLOUD SETTINGS: paste your Supabase Project URL and anon public key between the quotes. Leave empty to run offline/demo mode. ===== */
+const CLOUD={url:'',key:''};
 const $=s=>document.querySelector(s);
-const DB={get(k,d){try{const v=localStorage.getItem('sk_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('sk_'+k,JSON.stringify(v))}catch(e){alert('Storage full or blocked')}}};
+const DB={get(k,d){try{const v=localStorage.getItem('sk_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('sk_'+k,JSON.stringify(v))}catch(e){alert('Storage full or blocked')}if(window.cloudPush)cloudPush(k,v)}};
 const ROLES=['admin','teacher','parent','student','librarian','bursar','sickbay'];
 const today=()=>new Date().toISOString().slice(0,10);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -77,7 +79,7 @@ staff:{t:'Staff',f:'name,role,phone',p:{admin:'w'}},
 timetable:{t:'Timetable',f:'class,day=Mon/Tue/Wed/Thu/Fri,subject,time',p:{admin:'w',teacher:'r',parent:'r',student:'r'}},
 attendance:{t:'Attendance',f:'student,date@,status=Present/Absent/Late',p:{admin:'w',teacher:'w',parent:'r',student:'r'}},
 grades:{t:'Grades',f:'student,subject,score#,published=No/Yes',p:{admin:'w',teacher:'w',parent:'r',student:'r'}},
-homework:{t:'Homework',f:'class,title,due@',p:{admin:'r',teacher:'w',parent:'r',student:'r'}},
+homework:{t:'Homework',f:'class,title,instructions,due@',p:{admin:'r',teacher:'w',parent:'r',student:'r'}},
 fees:{t:'Fees',f:'student,term,amount#,paid#',p:{admin:'w',bursar:'w',parent:'r'}},
 expenses:{t:'Expenses',f:'item,amount#,date@',p:{admin:'r',bursar:'w'}},
 books:{t:'Library Books',f:'title,author,copies#',p:{admin:'r',librarian:'w',student:'r'}},
@@ -92,9 +94,32 @@ exams:{t:'Exam Papers',f:'title,class,subject,date@,questions,status=Sent/Printe
 clearance:{t:'Exam Clearance',f:'student,term,status=Cleared/Not cleared,code',p:{admin:'r',bursar:'w',librarian:'r',teacher:'r',parent:'r',student:'r'}},
 scans:{t:'Exam Attendance',f:'student,by,time',p:{admin:'r',teacher:'r',librarian:'r',bursar:'r'}},
 scan:{t:'Scan Cards',p:{admin:'r',teacher:'r',librarian:'r',bursar:'r'},sp:1},
+lessons:{t:'Lesson Plans',f:'class,subject,week,plan',p:{admin:'r',teacher:'w',parent:'r',student:'r'}},
+inventory:{t:'Inventory and Assets',f:'item,category,qty#,location',p:{admin:'w',librarian:'w',bursar:'r'}},
+privacy:{t:'Privacy Requests',f:'student,request=Copy of records/Correction,details,status=Open/Done',p:{admin:'w',parent:'a'}},
+finance:{t:'Finance Summary',p:{admin:'r'},sp:1},
+subjects:{t:'Subjects',f:'class,subject,teacher,core=Core/Elective',p:{admin:'w',teacher:'r',parent:'r',student:'r'}},
+policies:{t:'Policies & Consent',p:{admin:'r',teacher:'r',parent:'r',student:'r'},sp:1},
 events:{t:'Events Calendar',f:'title,date@,type=Event/Holiday/Exam/Meeting',p:{admin:'w',teacher:'r',parent:'r',student:'r',librarian:'r',bursar:'r',sickbay:'r'}},
 admissions:{t:'Admissions',f:'applicant,parent,class,phone,status=Pending/Approved/Rejected',p:{admin:'w'}},
 rewards:{t:'Star Rewards',f:'student,reason,stars#',p:{admin:'w',teacher:'w',parent:'r',student:'r'}},
+plans:{t:'Installment Plans',f:'student,total#,parts#,start@',p:{admin:'r',bursar:'w',parent:'r'}},
+discounts:{t:'Discounts and Scholarships',f:'student,type=Sibling/Scholarship/Staff child,percent#,applied=No/Yes',p:{admin:'w',bursar:'w'}},
+shop:{t:'School Shop',f:'item,price#,stock#',p:{admin:'r',bursar:'w',parent:'r',student:'r'}},
+orders:{t:'Shop Orders',f:'student,item,qty#,status=Pending/Paid/Collected',p:{admin:'r',bursar:'w',parent:'a'}},
+outbox:{t:'SMS and WhatsApp Outbox',f:'to,channel,text,time',p:{admin:'r',bursar:'r'}},
+guardians:{t:'Pick-up Guardians',f:'student,guardian,relation',p:{admin:'w',parent:'a',teacher:'r'}},
+quizzes:{t:'Quiz Questions',f:'title,class,question,optA,optB,optC,answer=A/B/C',p:{admin:'r',teacher:'w'}},
+quizresults:{t:'Quiz Results',f:'student,quiz,score#',p:{admin:'r',teacher:'r',parent:'r',student:'r'}},
+resources:{t:'Learning Library',f:'title,subject,class,type=Video/Past paper/E-book,link',p:{admin:'w',teacher:'w',parent:'r',student:'r'}},
+payroll:{t:'Staff Payroll',f:'staff,month,salary#,status=Pending/Paid',p:{admin:'w',bursar:'w'}},
+leave:{t:'Leave Requests',f:'staff!,from@,to@,reason,status=Pending/Approved/Rejected',p:{admin:'w',teacher:'a',librarian:'a',bursar:'a',sickbay:'a'}},
+meetings:{t:'Parent-Teacher Meetings',f:'teacher,date@,time,parent!,status=Requested/Confirmed',p:{admin:'r',teacher:'w',parent:'a'}},
+campuses:{t:'Campuses',f:'campus,address,head',p:{admin:'w'}},
+bus:{t:'School Bus',p:{admin:'r',teacher:'r',parent:'r',student:'r'},sp:1},
+helper:{t:'Study Helper',p:{admin:'r',teacher:'r',parent:'r',student:'r'},sp:1},
+progress:{t:'Progress',p:{admin:'r',teacher:'r',parent:'r'},sp:1},
+quiz:{t:'Take a Quiz',p:{student:'r'},sp:1},
 reports:{t:'Report Cards',p:{admin:'r',teacher:'r',parent:'r',student:'r'},sp:1},
 audit:{t:'Audit Log',p:{admin:'r'},sp:1},
 ai:{t:'AI Assistant',p:{admin:'w'},sp:1}
@@ -123,25 +148,26 @@ DB.set('books',[{id:1,title:'Charlotte\'s Web',author:'E. B. White',copies:4},{i
 DB.set('loans',[{id:1,book:'The Gruffalo',student:'Ada Okoro',due:'2020-01-01',returned:'No'}]);
 DB.set('health',[{id:1,student:'Tunde Bello',symptom:'Headache',treatment:'Rest and water',date:d}]);
 DB.set('meds',[{id:1,name:'Paracetamol',stock:30},{id:2,name:'Bandages',stock:6}]);
-DB.set('messages',[]);DB.set('events',[{id:1,title:'Sports Day',date:d,type:'Event'}]);DB.set('admissions',[{id:1,applicant:'Chidi Obi',parent:'Mr Obi',class:'Class 1',phone:'08000000003',status:'Pending'}]);DB.set('rewards',[{id:1,student:'Ada Okoro',reason:'Helping a classmate',stars:3}]);
+DB.set('messages',[]);DB.set('events',[{id:1,title:'Sports Day',date:d,type:'Event'}]);DB.set('admissions',[{id:1,applicant:'Chidi Obi',parent:'Mr Obi',class:'Class 1',phone:'08000000003',status:'Pending'}]);DB.set('rewards',[{id:1,student:'Ada Okoro',reason:'Helping a classmate',stars:3}]);DB.set('shop',[{id:1,item:'School shirt',price:4500,stock:40},{id:2,item:'Exercise books (pack)',price:2000,stock:100}]);DB.set('guardians',[{id:1,student:'Ada Okoro',guardian:'Mr Okoro',relation:'Father',code:'AB12CD'}]);DB.set('resources',[{id:1,title:'Fractions made easy',subject:'Maths',class:'Class 3',type:'Video',link:'https://www.khanacademy.org'}]);DB.set('quizzes',[{id:1,title:'Maths Quiz 1',class:'Class 3',question:'What is 7 + 5?',optA:'11',optB:'12',optC:'13',answer:'B'},{id:2,title:'Maths Quiz 1',class:'Class 3',question:'What is 3 x 4?',optA:'12',optB:'10',optC:'9',answer:'A'}]);DB.set('plans',[{id:1,student:'Tunde Bello',total:30000,parts:3,start:d}]);
 DB.set('notices',[{id:1,title:'Welcome back',body:'Classes resume Monday at 8:00.'}]);
 }
 
 /* ---------- auth ---------- */
 const loginV=()=>`<div class="card lg"><svg width=64 height=64 viewBox="0 0 64 64"><circle cx=32 cy=32 r=30 fill="#f2a900"/><circle cx=32 cy=32 r=19 fill="#0b7a75"/><path d="M32 18l4 10h10l-8 6 3 10-9-6-9 6 3-10-8-6h10z" fill="#fff"/></svg><h2>Summer Kids Junior School</h2><p class=m>Growing bright minds · Sign in to your portal</p>
-<select id=lu>${ROLES.map(r=>`<option>${r}</option>`).join('')}</select>
+<input id=lu placeholder="Student ID (e.g. SKJ/2026/001) or staff username" autocapitalize=none>
 <input id=lp type=password placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
 <button onclick="doLogin()">Sign in</button><p class=m id=le></p>
-<p class=m>Demo passcode: 098765. Change it after your first sign-in.</p></div>`;
+${CLOUD.url?'<p class=m>Sign in with the username and password given by your school.</p>':'<p class=m>Demo usernames: admin, teacher, parent, student, librarian, bursar, sickbay. Demo passcode: 098765. Change it after your first sign-in.</p>'}</div>`;
 async function doLogin(){
 const le=$('#le');
+if(CLOUD.url&&CLOUD.key)return cloudLogin();
 if(Date.now()<lock){le.textContent='Too many attempts. Wait a minute and try again.';return}
-const name=$('#lu').value,u=DB.get('users',[]).find(x=>x.u===name);
-if(u&&u.h===await H($('#lp').value)){U=u;fails=0;last=Date.now();log('login');S.tab='home';draw()}
+const name=$('#lu').value.trim().toLowerCase(),u=DB.get('users',[]).find(x=>x.u===name);
+if(u&&u.h===await H($('#lp').value)){U=u;fails=0;last=Date.now();log('login');S.tab='home';draw();if(window.Notification&&Notification.permission==='granted'&&alerts().length)new Notification('Summer Kids Portal',{body:alerts()[0]})}
 else{fails++;log('failed login: '+name);if(fails>=5){lock=Date.now()+60000;fails=0}le.textContent='Wrong password. Check it and try again.'}
 }
-function logout(){log('logout');U=null;draw()}
-setInterval(()=>{if(U&&Date.now()-last>600000){log('session timeout');U=null;draw()}},15000);
+function logout(){log('logout');cloudOut();U=null;draw()}
+setInterval(()=>{if(U&&Date.now()-last>600000){log('session timeout');cloudOut();U=null;draw()}},15000);
 ['click','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>last=Date.now()));
 
 /* ---------- data helpers ---------- */
@@ -152,7 +178,11 @@ let r=DB.get(k,[]);
 if(U.role==='parent'){if(k==='students')r=r.filter(x=>x.parent===U.name);else if(r[0]&&'student' in r[0]){const kd=kids();r=r.filter(x=>kd.includes(x.student))}}
 if(U.role==='student'&&r[0]&&'student' in r[0])r=r.filter(x=>x.student===U.name);
 if(k==='messages'&&U.role!=='admin')r=r.filter(x=>x.by===U.name||x.to===U.name||x.to===U.role||x.to==='All');
+if(k==='homework'&&['parent','student'].includes(U.role)){const cl=stuList().map(x=>x.class);r=r.filter(x=>cl.includes(x.class))}
 if(k==='grades'&&['parent','student'].includes(U.role))r=r.filter(x=>x.published!=='No');
+if(k==='meetings'&&U.role==='parent')r=r.filter(x=>x.parent===U.name);
+if(k==='leave'&&U.role!=='admin')r=r.filter(x=>x.staff===U.name);
+if(k==='homework'&&['parent','student'].includes(U.role)){const cl=DB.get('students',[]).filter(x=>U.role==='parent'?x.parent===U.name:x.name===U.name).map(x=>String(x.class).toLowerCase());r=r.filter(x=>cl.includes(String(x.class).toLowerCase()))}
 return r;
 }
 
@@ -160,14 +190,14 @@ return r;
 function draw(){
 document.documentElement.dataset.t=DB.get('theme','light');document.body.style.fontSize=DB.get('big',false)?'18px':'';
 const a=$('#app');
-if(!U){a.innerHTML=loginV();return}
+if(!U){a.innerHTML=pubV();return}
 const ks=['home',...Object.keys(M).filter(k=>M[k].p[U.role]),'tools'];
 if(!ks.includes(S.tab))S.tab='home';
 const pk=(PK[U.role]||['home']).filter(k=>ks.includes(k));
 const nm=k=>k==='home'?'Home':k==='tools'?'Account':M[k].t;
-const body=S.tab==='home'?home():S.tab==='tools'?tools():S.tab==='ai'?aiV():S.tab==='audit'?auditV():S.tab==='reports'?repV():S.tab==='scan'?scanV():view(S.tab);
-a.innerHTML=`<header class=nop><b>🌞 Summer Kids · ${U.role}</b><span><button onclick="bell()">🔔${alerts().length||''}</button> <button onclick="big()">A+</button> <button onclick="theme()">◐</button> <button onclick="logout()">Sign out</button></span></header>
-<nav class=nop>${pk.map(k=>`<a class="${k===S.tab?'on':''}" onclick="go('${k}')"><span>${IC[k]||'•'}</span>${lab(k)}</a>`).join('')}<a onclick="more()" class="${pk.includes(S.tab)?'':'on'}"><span>☰</span>More</a></nav>
+const body=(VW[S.tab]&&(S.tab==='policies'||(U.role==='student'&&S.tab!=='home')))?VW[S.tab]():S.tab==='home'?(U.role==='student'?stuHome():home()):S.tab==='tools'?tools():S.tab==='ai'?aiV():S.tab==='audit'?auditV():S.tab==='reports'?repV():S.tab==='scan'?scanV():S.tab==='bus'?busV():S.tab==='helper'?helpV():S.tab==='progress'?progV():S.tab==='quiz'?quizV():S.tab==='finance'?finV():view(S.tab);
+a.innerHTML=`<header class=nop><b>🌞 Summer Kids · ${U.role}${TOK?' <span title="Live: connected to the cloud">🟢</span>':''}</b><span><button onclick="bell()">🔔${alerts().length||''}</button> <button onclick="big()">A+</button> <button onclick="theme()">◐</button> <button onclick="logout()">Sign out</button></span></header>
+<nav class=nop>${pk.map(k=>`<a class="${k===S.tab?'on':''}" onclick="go('${k}')"><span>${IC[k]||'•'}</span>${lab(k)}</a>`).join('')}<a onclick="more()" class="${pk.includes(S.tab)?'':'on'}"><span>☰</span>${T('More')}</a></nav>
 <main><div class=lh><h2>Summer Kids Junior School</h2></div>${body}</main>`;
 if(M[S.tab]&&!M[S.tab].sp)tbl();
 }
@@ -184,7 +214,7 @@ const o={
 admin:[['Students',DB.get('students',[]).length],['Staff',DB.get('staff',[]).length],['Fees collected',col],['Outstanding',due],['Absent today',ab]],
 teacher:[['Students',DB.get('students',[]).length],['Homework set',DB.get('homework',[]).length],['Absent today',ab]],
 parent:[['Children',R('students').length],['Fees due',due],['Average score',avg]],
-student:[['Average score',avg],['Homework',DB.get('homework',[]).length],['Books out',ln.filter(x=>x.student===U.name).length]],
+student:[['Average score',avg],['Homework',R('homework').length],['Books out',ln.filter(x=>x.student===U.name).length]],
 librarian:[['Titles',DB.get('books',[]).length],['On loan',ln.length],['Overdue',ln.filter(x=>x.due<today()).length]],
 bursar:[['Collected',col],['Outstanding',due],['Expenses',ex],['Net',col-ex]],
 sickbay:[['Visits',DB.get('health',[]).length],['Low stock',DB.get('meds',[]).filter(x=>x.stock<10).length]]
@@ -193,13 +223,13 @@ return{s:o[U.role]||[],col,due};
 }
 function home(){
 const{s,col,due}=stats(),pct=col+due?Math.round(col/(col+due)*100):0,n=DB.get('notices',[]).slice(-3).reverse();
-return`<h3>Hello, ${esc(U.name)}</h3><div class=grid>${s.map(x=>`<div class=st><span class=m>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>
+return`<h3>Hello, ${esc(U.name)}</h3>${U.role==='admin'?'<button onclick="emerg()" style="background:var(--bad)">🚨 Emergency alert</button>':''}<div class=grid>${s.map(x=>`<div class=st><span class=m>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('')}</div>
 ${['admin','bursar','parent'].includes(U.role)?`<div class=card><span class=m>Fees collected: ${pct}%</span><div class=bar><i style="width:${pct}%"></i></div></div>`:''}
 ${feeTbl()}${chart()}${ev()}<div class=card><b>Latest notices</b>${n.map(x=>`<p><b>${esc(x.title)}</b><br><span class=m>${esc(x.body)}</span></p>`).join('')||'<p class=m>No notices yet.</p>'}</div>${board()}${tl()}`;
 }
 
 /* ---------- generic table module ---------- */
-const inp=f=>`<label>${f.l}</label>`+(f.o?`<select id="f_${f.k}">${f.o.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="f_${f.k}" type="${f.t}" ${f.k==='student'?'list=stu':f.k==='to'?'list=tos':f.k==='assignment'?'list=hw':''} ${f.t==='date'?`value="${today()}"`:''}>`);
+const inp=f=>`<label>${f.l}</label>`+(f.o?`<select id="f_${f.k}">${f.o.map(o=>`<option>${o}</option>`).join('')}</select>`:`<input id="f_${f.k}" type="${f.t}" ${f.k==='student'?'list=stu':f.k==='to'?'list=tos':f.k==='assignment'?'list=hw':f.k==='class'?'list=cls':f.k==='item'?'list=sh':f.k==='teacher'?'list=tt':''} ${f.t==='date'?`value="${today()}"`:''}>`);
 function view(k){
 const m=M[k],w=m.p[U.role]==='w',ad=w||m.p[U.role]==='a',F=fl(m);
 return`<h3>${m.t}</h3>
@@ -222,6 +252,11 @@ for(const f of F){const v=f.a?U.name:$('#f_'+f.k).value.trim();o[f.k]=f.t==='num
 if(F.some(f=>!f.a&&o[f.k]===''))return alert('Please fill in every field.');
 if(S.tab==='payments'){if(U.role==='parent'&&!kids().includes(o.student))return alert('Choose your own child.');if(U.role!=='bursar')o.status='Pending'}
 if(S.tab==='submissions'&&U.role==='student')o.student=U.name;
+if(['guardians','orders'].includes(S.tab)&&U.role==='parent'&&!kids().includes(o.student))return alert('Choose your own child.');
+if(S.tab==='guardians')o.code=Math.random().toString(36).slice(2,8).toUpperCase();
+if(S.tab==='leave'&&U.role!=='admin')o.status='Pending';
+if(S.tab==='meetings'&&U.role==='parent')o.status='Requested';
+if(S.tab==='orders'&&U.role==='parent')o.status='Pending';
 if(S.tab==='messages'&&U.role!=='admin'&&String(o.to).toLowerCase()==='all')return alert('Only the admin can message everyone.');
 const r=DB.get(S.tab,[]);r.push(o);DB.set(S.tab,r);hook(o);log('add '+S.tab);draw();toast('Saved');
 }
@@ -230,7 +265,7 @@ function ed(id){
 if(!canW())return;
 const r=DB.get(S.tab,[]),x=r.find(y=>y.id===id);if(!x)return;
 for(const f of fl(M[S.tab]).filter(f=>!f.a)){const v=prompt(f.l,x[f.k]);if(v===null)return;x[f.k]=f.t==='number'?+v:v.trim()}
-DB.set(S.tab,r);log('edit '+S.tab);draw();toast('Updated');
+DB.set(S.tab,r);if(S.tab==='submissions')msg(x.student,`Your teacher replied on "${x.assignment}". Check Assignments.`,U.name);log('edit '+S.tab);draw();toast('Updated');
 }
 function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click()}
 function csv(){
@@ -262,9 +297,10 @@ return'I can answer about fees, absences, overdue books, top students, class siz
 /* ---------- account + admin tools ---------- */
 function tools(){
 return`<h3>Account</h3><div class=card><b>Change password</b><input id=op type=password placeholder="Current password"><input id=np type=password placeholder="New password (8+ characters)"><button onclick="chpw()">Update password</button><p class=m id=pm></p></div>
-${helpC()}${U.role==='admin'?`<div class=card><b>Backup and restore</b><p class=m>Backups contain all school data. Store them safely.</p><button onclick="bk()">Download backup</button> <button onclick="promo()">Promote all classes</button> <input type=file id=rf accept=.json onchange="rs(this)"><button onclick="rst()" style="background:var(--bad)">Reset to demo data</button></div>`:''}`;
+${helpC()}${toolsX()}${U.role==='admin'?`<div class=card><b>Backup and restore</b><p class=m>Backups contain all school data. Store them safely.</p><button onclick="bk()">Download backup</button> <button onclick="promo()">Promote all classes</button> <input type=file id=rf accept=.json onchange="rs(this)"><button onclick="rst()" style="background:var(--bad)">Reset to demo data</button></div>`:''}`;
 }
 async function chpw(){
+if(CLOUD.url)return cloudPw();
 const us=DB.get('users',[]),u=us.find(x=>x.u===U.u),n=$('#np').value;
 if(u.h!==await H($('#op').value))return $('#pm').textContent='Current password is wrong.';
 if(n.length<8)return $('#pm').textContent='Use at least 8 characters.';
@@ -292,6 +328,7 @@ const ab=R('attendance').filter(x=>x.date===today()&&x.status==='Absent');if(ab.
 const ov=DB.get('loans',[]).filter(x=>x.returned!=='Yes'&&x.due<today());if(ov.length&&['librarian','admin'].includes(U.role))a.push(ov.length+' overdue book(s)');
 const ms=DB.get('meds',[]).filter(x=>x.stock<10);if(ms.length&&['sickbay','admin'].includes(U.role))a.push('Low stock: '+ms.map(x=>x.name).join(', '));
 const ad=DB.get('admissions',[]).filter(x=>x.status==='Pending');if(ad.length&&U.role==='admin')a.push(ad.length+' admission(s) pending');
+if(M.plans.p[U.role])rowsOf('plans').forEach(x=>{for(let i=0;i<x.parts;i++){const d=new Date(x.start);d.setMonth(d.getMonth()+i);const n=(d-new Date())/864e5;if(n>=0&&n<=7)a.push(`Installment ${i+1} for ${x.student} is due ${d.toISOString().slice(0,10)}`)}});
 const mm=rowsOf('messages').filter(x=>x.by!==U.name);if(mm.length&&M.messages.p[U.role])a.push(mm.length+' message(s) in Messages');
 return a}
 const bell=()=>modal('<h3>Notifications</h3>'+(alerts().map(x=>`<p>• ${esc(x)}</p>`).join('')||'<p class=m>You are all caught up.</p>'));
@@ -325,11 +362,11 @@ return`<h3>Report Card and Profile</h3><div class=nop><select onchange="S.rs=thi
 <div class=card style="max-width:300px;border-top:6px solid var(--sun)"><b>Summer Kids Junior School</b><p><span class=av>${esc(s.name.split(' ').map(w=>w[0]).join('').slice(0,2))}</span><b>${esc(s.name)}</b><br>${esc(s.class)} · ID SK-${String(s.id).padStart(4,'0')}<br><span class=m>Parent: ${esc(s.parent)}</span></p></div>`}
 
 const stuList=()=>{const a=DB.get('students',[]);return U.role==='parent'?a.filter(x=>x.parent===U.name):U.role==='student'?a.filter(x=>x.name===U.name):a};
-function hints(k){if(k==='messages')return`<p class=m>Send to: All (admin only), a role (parent, teacher, student, bursar, librarian, sickbay, admin) or one person's name. Parents can reply here too.</p><datalist id=tos>${['All',...ROLES,...DB.get('users',[]).map(u=>u.name)].map(x=>`<option>${esc(x)}</option>`).join('')}</datalist>`;if(k==='submissions')return`<datalist id=hw>${DB.get('homework',[]).map(h=>`<option>${esc(h.title)}</option>`).join('')}</datalist>`;return''}
-function msg(to,text,by){const m=DB.get('messages',[]);m.push({id:Date.now()+Math.floor(Math.random()*9999),by:by||'System',to,text});DB.set('messages',m)}
-function hook(o){const t=S.tab;if(t==='payments')msg('bursar',`${U.name} sent ${o.amount} for ${o.student} (${o.method}). Please confirm.`,U.name);if(t==='submissions')msg('teacher',`${o.student} handed in "${o.assignment}".`,U.name);if(t==='exams')msg('librarian',`Exam "${o.title}" (${o.class}) sent for printing.`,U.name)}
-function extra(k,w){let b='';if(k==='attendance'&&w)b+='<button onclick="allP()">Mark all present</button>';if(k==='grades'&&w)b+='<button onclick="pubAll()">Publish marks</button>';if(k==='clearance'&&U.role==='bursar')b+='<button onclick="genClear()">Generate and send to librarian</button>';if(k==='clearance'&&['librarian','admin'].includes(U.role))b+='<button onclick="allCards()">Print all cards</button>';if(k==='fees'&&U.role==='bursar')b+='<button onclick="remind()">Remind parents</button>';return b}
-const acts=x=>{const t=S.tab,b=(f,i)=>`<a onclick="${f}(${x.id})">${i}</a>`;return(t==='fees'?b('rcpt','🧾'):'')+(t==='clearance'?b('card1','🎫'):'')+(t==='exams'?b('paper','🖨'):'')+(t==='payments'&&U.role==='bursar'&&x.status!=='Confirmed'?b('conf','✔'):'')};
+function hints(k){if(k==='messages')return`<p class=m>Send to: All (admin only), a role (parent, teacher, student, bursar, librarian, sickbay, admin) or one person's name. Parents can reply here too.</p><datalist id=tos>${['All',...ROLES,...DB.get('users',[]).map(u=>u.name)].map(x=>`<option>${esc(x)}</option>`).join('')}</datalist>`;if(k==='homework'||k==='exams')return`<datalist id=cls>${[...new Set(DB.get('students',[]).map(x=>x.class))].map(x=>`<option>${esc(x)}</option>`).join('')}</datalist>`;if(k==='orders')return`<datalist id=sh>${DB.get('shop',[]).map(x=>`<option>${esc(x.item)}</option>`).join('')}</datalist>`;if(k==='meetings')return`<datalist id=tt>${DB.get('users',[]).filter(u=>u.role==='teacher').map(u=>`<option>${esc(u.name)}</option>`).join('')}</datalist>`;if(k==='submissions')return`<datalist id=hw>${DB.get('homework',[]).map(h=>`<option>${esc(h.title)}</option>`).join('')}</datalist>`;return''}
+function msg(to,text,by){const m=DB.get('messages',[]);m.push({id:Date.now()+Math.floor(Math.random()*9999),by:by||'System',to,text});DB.set('messages',m);if(!['teacher','librarian','bursar','sickbay','admin','student'].includes(to)){const o=DB.get('outbox',[]);o.push({id:Date.now()+Math.floor(Math.random()*9999),to,channel:'WhatsApp / SMS',text,time:new Date().toLocaleString()});DB.set('outbox',o.slice(-100))}}
+function hook(o){const t=S.tab;if(t==='meetings')msg(o.teacher,`${U.name} requested a meeting on ${o.date} at ${o.time}.`,U.name);if(t==='orders')msg('bursar',`${U.name} ordered ${o.qty} x ${o.item} for ${o.student}.`,U.name);if(t==='leave')msg('admin',`${U.name} requested leave ${o.from} to ${o.to}.`,U.name);if(t==='homework')DB.get('students',[]).filter(x=>String(x.class).toLowerCase()===String(o.class).toLowerCase()).forEach(x=>{msg(x.name,`New homework: "${o.title}", due ${o.due}. Open Homework to hand it in.`,U.name);msg(x.parent,`${x.name} has new homework: "${o.title}", due ${o.due}.`,U.name)});if(t==='payments')msg('bursar',`${U.name} sent ${o.amount} for ${o.student} (${o.method}). Please confirm.`,U.name);if(t==='homework')DB.get('students',[]).filter(x=>x.class===o.class).forEach(x=>{msg(x.name,`New homework: "${o.title}", due ${o.due}.`,U.name);msg(x.parent,`New homework for ${x.name}: "${o.title}", due ${o.due}.`,U.name)});if(t==='submissions')msg('teacher',`${o.student} handed in "${o.assignment}".`,U.name);if(t==='exams')msg('librarian',`Exam "${o.title}" (${o.class}) sent for printing.`,U.name)}
+function extra(k,w){let b='';if(k==='attendance'&&w)b+='<button onclick="allP()">Mark all present</button>';if(k==='grades'&&w)b+='<button onclick="pubAll()">Publish marks</button>';if(k==='clearance'&&U.role==='bursar')b+='<button onclick="genClear()">Generate and send to librarian</button>';if(k==='clearance'&&['librarian','admin'].includes(U.role))b+='<button onclick="allCards()">Print all cards</button>';if(k==='fees'&&U.role==='bursar')b+='<button onclick="remind()">Remind parents</button>';if(k==='discounts'&&U.role==='bursar')b+='<button onclick="applyDisc()">Apply discounts</button>';if(k==='payments'&&U.role==='parent')b+='<button onclick="payOnline()">Pay online (card)</button>';return b}
+const acts=x=>{const t=S.tab,b=(f,i)=>`<a onclick="${f}(${x.id})">${i}</a>`;return(t==='fees'?b('rcpt','🧾'):'')+(t==='clearance'?b('card1','🎫'):'')+(t==='exams'?b('paper','🖨'):'')+(t==='guardians'?b('gcard','🎫'):'')+(t==='plans'?b('sched','📆'):'')+(t==='payroll'?b('slip','🧾'):'')+(t==='resources'?b('openR','🔗'):'')+(t==='outbox'?`<a href="https://wa.me/?text=${encodeURIComponent(x.text)}" target=_blank>💬</a><a href="sms:?&body=${encodeURIComponent(x.text)}">✉️</a>`:'')+(t==='homework'&&U.role==='student'?(DB.get('submissions',[]).some(y=>y.student===U.name&&y.assignment===x.title)?'<span class="bd g">Submitted</span> ':'')+`<a onclick="hand(${x.id})">📤 Hand in</a>`:'')+(t==='homework'&&U.role==='student'?b('hand',DB.get('submissions',[]).some(y=>y.student===U.name&&y.assignment===x.title)?'✅ Edit':'📤 Hand in'):'')+(t==='payments'&&U.role==='bursar'&&x.status!=='Confirmed'?b('conf','✔'):'')};
 function pubAll(){if(!['teacher','admin'].includes(U.role))return;const g=DB.get('grades',[]);g.forEach(x=>x.published='Yes');DB.set('grades',g);DB.get('students',[]).forEach(s=>{msg(s.parent,`New marks are published for ${s.name}. Open Report Cards to view.`,U.name);msg(s.name,'Your new marks are published. Open Report Cards.',U.name)});log('marks published');draw();toast('Marks published')}
 function remind(){const st=DB.get('students',[]);let n=0;DB.get('fees',[]).filter(x=>x.amount>x.paid).forEach(x=>{const s=st.find(y=>y.name===x.student);if(s){msg(s.parent,`Fee reminder: ${x.student} owes ${x.amount-x.paid} for ${x.term}. Please pay in Pay Fees or reply here.`,U.name);n++}});log('fee reminders');toast(n+' reminder(s) sent')}
 function conf(id){if(U.role!=='bursar')return;const p=DB.get('payments',[]),x=p.find(y=>y.id===id);if(!x||x.status==='Confirmed')return;x.status='Confirmed';DB.set('payments',p);const f=DB.get('fees',[]),r=f.find(y=>y.student===x.student&&y.amount>y.paid);if(r){r.paid=Math.min(r.amount,+r.paid+ +x.amount);DB.set('fees',f)}const s=DB.get('students',[]).find(y=>y.name===x.student);if(s)msg(s.parent,`Payment of ${x.amount} for ${x.student} is confirmed. Thank you.`,U.name);log('payment confirmed');draw();toast('Payment confirmed')}
@@ -341,7 +378,7 @@ function paper(id){const e=DB.get('exams',[]),x=e.find(y=>y.id===id);if(!x)retur
 function feeTbl(){if(!['bursar','admin'].includes(U.role))return'';return`<div class="card sc"><b>Fee status of all students</b><table><tr><th>Student</th><th>Billed</th><th>Paid</th><th>Balance</th><th></th></tr>${DB.get('fees',[]).map(x=>{const b=x.amount-x.paid;return`<tr><td>${cell('student',x.student)}</td><td>${x.amount}</td><td>${x.paid}</td><td>${b}</td><td>${b<=0?cell('status','Cleared'):x.paid>0?'<span class="bd y">Part paid</span>':'<span class="bd r">Unpaid</span>'}</td></tr>`}).join('')}</table></div>`}
 function scanV(){return`<h3>Scan Clearance Cards</h3><div class=card><video id=vd playsinline style="width:100%;display:none"></video><button onclick="startScan()">Open camera</button><p class=m>No camera? Type the code printed under the card.</p><input id=sc placeholder="SK|1|ABC123"><button onclick="doScan($('#sc').value)">Check card</button><div id=sr></div></div><div class=card><b>Latest check-ins</b>${DB.get('scans',[]).slice(-5).reverse().map(x=>`<p class=m>${esc(x.time)} · ${esc(x.student)} · ${esc(x.by)}</p>`).join('')||'<p class=m>None yet.</p>'}</div>`}
 async function startScan(){if(!('BarcodeDetector' in window))return toast('Camera scan is not supported here. Type the code.');try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),v=$('#vd');v.srcObject=st;v.style.display='block';await v.play();const bd=new BarcodeDetector({formats:['qr_code']});const t=setInterval(async()=>{const c=await bd.detect(v).catch(()=>[]);if(c[0]){clearInterval(t);st.getTracks().forEach(x=>x.stop());v.style.display='none';doScan(c[0].rawValue)}},400)}catch(e){toast('Camera not available. Type the code.')}}
-function doScan(t){const o=$('#sr'),q=String(t||'').trim().split('|');const c=q[0]==='SK'&&DB.get('clearance',[]).find(x=>String(x.id)===q[1]&&x.code===q[2]);
+function doScan(t){const o=$('#sr'),q=String(t||'').trim().split('|');if(q[0]==='PU'||q[0]==='CERT')return scan2(q,o);const c=q[0]==='SK'&&DB.get('clearance',[]).find(x=>String(x.id)===q[1]&&x.code===q[2]);
 if(!c){o.innerHTML='<p class="bd r">Invalid card</p>';return}
 if(c.status!=='Cleared'){o.innerHTML=`<p class="bd r">${esc(c.student)} is not cleared. Send them to the bursar.</p>`;return}
 const sc=DB.get('scans',[]);if(sc.some(x=>x.student===c.student&&x.date===today())){o.innerHTML=`<p class="bd y">${esc(c.student)} was already scanned today.</p>`;return}
@@ -351,12 +388,233 @@ if(s)msg(s.parent,tx);msg(c.student,tx);msg('teacher',tx);msg('admin',tx);log('s
 o.innerHTML=`<p class="bd g">${esc(c.student)} verified. Parent, teachers and admin notified.</p>`;toast('Notified')}
 
 const IC={home:'🏠',students:'🎓',staff:'👥',timetable:'🗓️',attendance:'✅',grades:'📝',homework:'📚',fees:'💰',expenses:'🧾',books:'📖',loans:'🔄',health:'🩺',meds:'💊',messages:'💬',notices:'📢',events:'📅',admissions:'📋',rewards:'⭐',reports:'📄',audit:'🔍',ai:'🤖',payments:'💳',submissions:'✏️',exams:'🖨️',clearance:'🎫',scans:'📊',scan:'📷',tools:'⚙️'};
-const SH={reports:'Reports',payments:'Pay Fees',submissions:'Hand in',clearance:'Clearance',attendance:'Attendance',scan:'Scan',tools:'Account',home:'Home'};
-const PK={admin:['home','students','fees','messages'],teacher:['home','attendance','grades','messages'],parent:['home','reports','payments','messages'],student:['home','homework','submissions','reports'],librarian:['home','books','loans','exams'],bursar:['home','fees','clearance','payments'],sickbay:['home','health','meds','messages']};
-const lab=k=>SH[k]||M[k].t;
+const SH={reports:'Reports',payments:'Pay Fees',submissions:'My Work',clearance:'Clearance',attendance:'Attendance',scan:'Scan',tools:'Account',home:'Home'};
+const PK={admin:['home','students','fees','messages'],teacher:['home','homework','submissions','grades'],parent:['home','reports','payments','messages'],student:['home','subjects','timetable','fees','reports'],librarian:['home','books','loans','exams'],bursar:['home','fees','clearance','payments'],sickbay:['home','health','meds','messages']};
+const lab=k=>T(k==='submissions'&&U.role==='teacher'?'Submitted':SH[k]||M[k].t);
 function more(){closeM();const ks=['home',...Object.keys(M).filter(k=>M[k].p[U.role]),'tools'];document.body.insertAdjacentHTML('beforeend',`<div id=md onclick="closeM()"><div class=card onclick="event.stopPropagation()"><h3>All sections</h3><div class=grid2>${ks.map(k=>`<a onclick="closeM();go('${k}')"><span>${IC[k]||'•'}</span>${lab(k)}</a>`).join('')}</div><button class=ch onclick="closeM()">Close</button></div></div>`)}
 
-seed().then(draw);
-</script>
-</body>
-</html>
+function hand(id){const h=DB.get('homework',[]).find(x=>x.id===id);if(!h||U.role!=='student')return;const o=DB.get('submissions',[]).find(y=>y.student===U.name&&y.assignment===h.title);modal(`<h3>${esc(h.title)}</h3><p class=m>${esc(h.instructions||'')} Due ${esc(h.due)}</p><textarea id=ha rows=6 placeholder="Type your answer here">${esc(o?o.answer:'')}</textarea><button onclick="sendHw(${id})">Hand in to teacher</button>`)}
+function sendHw(id){const h=DB.get('homework',[]).find(x=>x.id===id),a=$('#ha').value.trim();if(!h||!a)return alert('Write your answer first.');const sb=DB.get('submissions',[]).filter(x=>!(x.student===U.name&&x.assignment===h.title));sb.push({id:Date.now(),student:U.name,assignment:h.title,answer:a,feedback:''});DB.set('submissions',sb);msg('teacher',`${U.name} handed in "${h.title}".`,U.name);log('homework submitted');closeM();draw();toast('Handed in to your teacher')}
+
+
+Object.assign(IC,{plans:'📆',discounts:'🏷️',shop:'🛍️',orders:'📦',outbox:'📨',guardians:'🛡️',bus:'🚌',quizzes:'❓',quiz:'🧠',quizresults:'🏆',resources:'🎬',helper:'💡',progress:'📈',payroll:'💼',leave:'🌴',meetings:'🤝',campuses:'🏫'});
+Object.assign(SH,{quizresults:'Results',outbox:'Outbox',guardians:'Pick-up',meetings:'Meetings',resources:'Library'});
+const LG={fr:{Home:'Accueil',Students:'Élèves',Fees:'Frais',Messages:'Messages',Attendance:'Présence',Grades:'Notes',Reports:'Bulletins','Pay Fees':'Payer les frais',Homework:'Devoirs','My Work':'Mon travail',Clearance:'Autorisation',Account:'Compte',More:'Plus',Scan:'Scanner'},es:{Home:'Inicio',Students:'Alumnos',Fees:'Cuotas',Messages:'Mensajes',Attendance:'Asistencia',Grades:'Notas',Reports:'Boletines','Pay Fees':'Pagar cuotas',Homework:'Tareas','My Work':'Mi trabajo',Clearance:'Autorización',Account:'Cuenta',More:'Más',Scan:'Escanear'}};
+const T=w=>(LG[DB.get('lang','en')]||{})[w]||w;
+(()=>{const m={name:'Summer Kids Portal',short_name:'SK Portal',display:'standalone',start_url:'.',background_color:'#0b7a75',theme_color:'#0b7a75'};const l=document.createElement('link');l.rel='manifest';l.href='data:application/json,'+encodeURIComponent(JSON.stringify(m));document.head.appendChild(l)})();
+function applyPay(x){x.status='Confirmed';DB.set('payments',DB.get('payments',[]).map(y=>y.id===x.id?x:y));const f=DB.get('fees',[]),r=f.find(y=>y.student===x.student&&y.amount>y.paid);if(r){r.paid=Math.min(r.amount,+r.paid+ +x.amount);DB.set('fees',f)}const s=DB.get('students',[]).find(y=>y.name===x.student);if(s)msg(s.parent,`Payment of ${x.amount} for ${x.student} is confirmed. Thank you.`,'System')}
+function payOnline(){modal(`<h3>Pay school fees online</h3><p class=m>Demo gateway: no real money moves. Connect Paystack or Flutterwave to go live. Card details are never saved.</p><label>Child</label><select id=po_s>${kids().map(x=>`<option>${esc(x)}</option>`).join('')}</select><label>Amount</label><input id=po_a type=number><label>Card number (demo)</label><input id=po_c inputmode=numeric placeholder="4242 4242 4242 4242"><button onclick="doPay()">Pay now</button>`)}
+function doPay(){const s=$('#po_s').value,a=+$('#po_a').value;if(!s||a<=0||$('#po_c').value.replace(/\D/g,'').length<12)return alert('Enter an amount and a 12+ digit demo card number.');const p=DB.get('payments',[]),x={id:Date.now(),student:s,amount:a,method:'Card',reference:'ONL'+Date.now().toString(36).toUpperCase(),status:'Pending'};p.push(x);DB.set('payments',p);applyPay(x);msg('bursar',`${U.name} paid ${a} online for ${s} (${x.reference}).`,U.name);log('online payment');closeM();draw();toast('Payment successful')}
+function applyDisc(){if(U.role!=='bursar')return;const d=DB.get('discounts',[]),f=DB.get('fees',[]);let n=0;d.filter(x=>x.applied!=='Yes').forEach(x=>{f.filter(y=>y.student===x.student).forEach(y=>{y.amount=Math.round(y.amount*(1-x.percent/100))});x.applied='Yes';n++});DB.set('discounts',d);DB.set('fees',f);log('discounts applied');draw();toast(n+' discount(s) applied')}
+function sched(id){const x=DB.get('plans',[]).find(y=>y.id===id);if(!x)return;const n=+x.parts||1,a=Math.ceil(x.total/n);let h=`<h3>Installments for ${esc(x.student)}</h3>`;for(let i=0;i<n;i++){const d=new Date(x.start);d.setMonth(d.getMonth()+i);h+=`<p>${i+1}. ${d.toISOString().slice(0,10)} · <b>${a}</b></p>`}modal(h)}
+function slip(id){const x=DB.get('payroll',[]).find(y=>y.id===id);if(x)modal(`<h3>Payslip</h3><p>Summer Kids Junior School<br>Staff: <b>${esc(x.staff)}</b><br>Month: ${esc(x.month)}<br>Net salary: <b>${x.salary}</b><br>Status: ${esc(x.status)}</p><p class=m>Authorised: ______________</p>`)}
+function openR(id){const x=DB.get('resources',[]).find(y=>y.id===id);if(x&&/^https?:\/\//.test(x.link))window.open(x.link,'_blank');else toast('Add a full link starting with https://')}
+function gcard(id){const g=DB.get('guardians',[]).find(x=>x.id===id);if(g)modal(`<div style="text-align:center"><b>Summer Kids Pick-up Pass</b><p><b>${esc(g.guardian)}</b> (${esc(g.relation)})<br>Collects: ${esc(g.student)}</p><div class=qr data-t="PU|${g.id}|${g.code}" style="display:inline-block"></div><br><small>PU|${g.id}|${g.code}</small></div>`)}
+const certCode=s=>(s.id*104729+7).toString(36).toUpperCase();
+function cert(id){const s=DB.get('students',[]).find(x=>x.id===id);if(s)modal(`<div style="text-align:center;border:4px double var(--sun);padding:14px"><h3>Certificate of Achievement</h3><p class=m>Summer Kids Junior School</p><p>awarded to</p><h2>${esc(s.name)}</h2><p>${esc(s.class)} · for outstanding effort and progress</p><div class=qr data-t="CERT|${s.id}|${certCode(s)}" style="display:inline-block"></div><p class=m>Head teacher: ____________</p></div>`)}
+function scan2(q,o){if(q[0]==='CERT'){const s=DB.get('students',[]).find(x=>String(x.id)===q[1]);o.innerHTML=s&&q[2]===certCode(s)?`<p class="bd g">Genuine certificate for ${esc(s.name)}</p>`:'<p class="bd r">Certificate is not genuine</p>';return}
+const g=DB.get('guardians',[]).find(x=>String(x.id)===q[1]&&x.code===q[2]);if(!g){o.innerHTML='<p class="bd r">Invalid pick-up pass</p>';return}
+const tm=new Date().toLocaleTimeString(),sc=DB.get('scans',[]);sc.push({id:Date.now(),student:g.student+' (picked up by '+g.guardian+')',by:U.name,date:today(),time:today()+' '+tm});DB.set('scans',sc);const s=DB.get('students',[]).find(x=>x.name===g.student);if(s)msg(s.parent,`${g.student} was collected by ${g.guardian} (${g.relation}) at ${tm}.`,'System');log('pickup '+g.student);o.innerHTML=`<p class="bd g">Pick-up approved: ${esc(g.guardian)} for ${esc(g.student)}</p>`;toast('Parent notified')}
+function emerg(){const t=prompt('Emergency message to ALL parents, staff and students:');if(!t)return;msg('All','🚨 EMERGENCY: '+t,U.name);const n=DB.get('notices',[]);n.push({id:Date.now(),title:'🚨 Emergency',body:t,priority:'Urgent'});DB.set('notices',n);log('emergency alert');draw();toast('Emergency alert sent')}
+const STOPS=['School','Market Road','Palm Avenue','Hill Close','Garden Estate'];
+function busV(){const i=DB.get('bus',0),eta=(STOPS.length-1-i)*5;return`<h3>🚌 School Bus</h3><div class=card>${STOPS.map((x,j)=>`<p>${j<i?'✅':j===i?'🚌':'⚪'} ${x}</p>`).join('')}<div class=bar><i style="width:${i/(STOPS.length-1)*100}%"></i></div><p><b>${i>=STOPS.length-1?'The bus has arrived':'Arrives in about '+eta+' min'}</b></p>${['admin','teacher'].includes(U.role)?'<button onclick="busNext()">Driver: next stop</button> <button class=ch onclick="busReset()">Reset trip</button>':''}<p class=m>Demo tracking: the driver taps each stop. Live GPS needs a tracker or driver phone app.</p></div>`}
+function busNext(){const i=Math.min(DB.get('bus',0)+1,STOPS.length-1);DB.set('bus',i);if(i===STOPS.length-2)DB.get('students',[]).forEach(x=>msg(x.parent,'The school bus is about 5 minutes away.','System'));log('bus '+STOPS[i]);draw();toast('Bus at '+STOPS[i])}
+const busReset=()=>{DB.set('bus',0);draw()};
+function quizV(){const s=DB.get('students',[]).find(x=>x.name===U.name),qs=DB.get('quizzes',[]).filter(q=>s&&String(q.class).toLowerCase()===String(s.class).toLowerCase());
+if(S.qz){const L=qs.filter(q=>q.title===S.qz);return`<h3>${esc(S.qz)}</h3><p class=m>Time left: <b id=qt>10:00</b></p><div class=card>${L.map((q,i)=>`<p><b>${i+1}. ${esc(q.question)}</b></p>${['A','B','C'].map(c=>`<label style="display:block;font-size:14px;color:var(--tx)"><input type=radio name=q${i} value=${c} style="width:auto"> ${c}. ${esc(q['opt'+c])}</label>`).join('')}`).join('')}<button onclick="gradeQ()">Submit quiz</button></div>`}
+S.qts=[...new Set(qs.map(q=>q.title))];
+return`<h3>🧠 Quizzes</h3>${S.qts.map((t,i)=>`<div class=card><b>${esc(t)}</b> <span class=m>${qs.filter(q=>q.title===t).length} questions · 10 min</span><br><button onclick="startQ(${i})">Start</button></div>`).join('')||'<p class=m>No quizzes for your class yet.</p>'}${DB.get('quizresults',[]).filter(r=>r.student===U.name).map(r=>`<p class=m>${esc(r.quiz)}: ${r.score}%</p>`).join('')}`}
+function startQ(i){S.qz=S.qts[i];S.qe=Date.now()+600000;draw();clearInterval(S.qi);S.qi=setInterval(()=>{const e=$('#qt');if(!e){clearInterval(S.qi);return}const l=Math.max(0,S.qe-Date.now());e.textContent=Math.floor(l/60000)+':'+String(Math.floor(l/1000)%60).padStart(2,'0');if(!l)gradeQ()},500)}
+function gradeQ(){clearInterval(S.qi);const s=DB.get('students',[]).find(x=>x.name===U.name),L=DB.get('quizzes',[]).filter(q=>q.title===S.qz&&String(q.class).toLowerCase()===String(s.class).toLowerCase());let c=0;L.forEach((q,i)=>{const r=document.querySelector(`input[name=q${i}]:checked`);if(r&&r.value===q.answer)c++});const sc=Math.round(c/L.length*100),r=DB.get('quizresults',[]);r.push({id:Date.now(),student:U.name,quiz:S.qz,score:sc});DB.set('quizresults',r);const g=DB.get('grades',[]);g.push({id:Date.now()+1,student:U.name,subject:'Quiz: '+S.qz,score:sc,published:'Yes'});DB.set('grades',g);msg('teacher',`${U.name} scored ${sc}% in "${S.qz}".`,U.name);const z=S.qz;S.qz=null;draw();alert(`${z}: you scored ${sc}% (${c} of ${L.length})`)}
+const KB=[[/fraction/,'A fraction shows parts of a whole. In 3/4 the 4 means the whole is cut into 4 equal parts, and the 3 means we take 3 of them.'],[/noun/,'A noun is a naming word: a person, place, animal or thing, like "teacher", "market" or "dog".'],[/verb/,'A verb is an action word, like run, eat or jump.'],[/photosynth/,'Plants use sunlight, water and air (carbon dioxide) to make their own food. This is called photosynthesis.'],[/add|plus/,'To add, count the amounts together. Example: 7 + 5. Start at 7 and count 5 more: 8, 9, 10, 11, 12.'],[/multipl|times/,'Multiplying is quick adding. 4 × 3 means 4 added 3 times: 4 + 4 + 4 = 12.'],[/sentence/,'A sentence starts with a capital letter, makes complete sense and ends with a full stop.'],[/water cycle|rain/,'Water evaporates, forms clouds, falls as rain and flows back to rivers and seas. Then it repeats.']];
+function helpV(){const on=DB.get('helper',true);return`<h3>💡 Study Helper</h3>${['admin','teacher'].includes(U.role)?`<button onclick="helperSet(${!on})">${on?'Turn helper OFF for students':'Turn helper ON'}</button>`:''}<div class=card>${on?`<input id=hq placeholder="Ask: what is a fraction?" onkeydown="if(event.key==='Enter')hAsk()"><button onclick="hAsk()">Explain</button><div id=ha class=bot style="margin-top:8px">Ask me about fractions, nouns, verbs, adding, multiplying, sentences, photosynthesis or the water cycle.</div>`:'<p class=m>The study helper is switched off by your teacher.</p>'}</div><p class=m>Demo helper with a small built-in answer list. It can be connected to a real AI model later.</p>`}
+const helperSet=v=>{DB.set('helper',v);draw()};
+function hAsk(){const q=$('#hq').value.toLowerCase(),k=KB.find(x=>x[0].test(q));$('#ha').textContent=k?k[1]:'I do not know that one yet. Ask your teacher or use different words.'}
+function progV(){const st=stuList();if(!S.ps||!st.some(x=>x.name===S.ps))S.ps=st[0]&&st[0].name;const s=st.find(x=>x.name===S.ps);if(!s)return'<h3>Progress</h3><p class=m>No students yet.</p>';
+const G=DB.get('grades',[]).filter(g=>g.published!=='No'||!['parent','student'].includes(U.role)),mine=G.filter(g=>g.student===s.name),cl=DB.get('students',[]).filter(x=>x.class===s.class).map(x=>x.name),av=a=>a.length?Math.round(a.reduce((t,g)=>t+ +g.score,0)/a.length):0;
+return`<h3>📈 Progress</h3><select onchange="S.ps=this.value;draw()">${st.map(x=>`<option ${x.name===S.ps?'selected':''}>${esc(x.name)}</option>`).join('')}</select>${['admin','teacher'].includes(U.role)?`<button onclick="cert(${s.id})">🏅 Certificate</button>`:''}<div class=card>${[...new Set(mine.map(g=>g.subject))].map(j=>{const a=av(mine.filter(g=>g.subject===j)),c=av(G.filter(g=>g.subject===j&&cl.includes(g.student)));return`<p>${esc(j)}: <b>${a}%</b> <span class=m>class ${c}%</span> ${a<50||a<c-15?'<span class="bd r">Needs support</span>':'<span class="bd g">On track</span>'}</p><div class=bar><i style="width:${a}%;background:${a>=50?'var(--pri)':'var(--bad)'}"></i></div>`}).join('')||'<p class=m>No published marks yet.</p>'}</div>`}
+function toolsX(){return`<div class=card><b>Language</b><select onchange="DB.set('lang',this.value);draw()">${[['en','English'],['fr','Français'],['es','Español']].map(l=>`<option value=${l[0]} ${DB.get('lang','en')===l[0]?'selected':''}>${l[1]}</option>`).join('')}</select><p class=m>Menu names change. More languages can be added.</p></div>
+<div class=card><b>Phone alerts and app</b><p class=m>Turn on alerts, then use your browser menu: Add to Home screen to use it like an app.</p><button onclick="pushOn()">Enable notifications</button></div>
+${U.role==='admin'?`<div class=card><b>Create an account</b><input id=nu placeholder="Username (e.g. mrs.okoro)" autocapitalize=none><input id=nn placeholder="Full name (parents: same as in Students)"><select id=nr>${ROLES.map(r=>`<option>${r}</option>`).join('')}</select><input id=np2 type=password placeholder="Password (8+ characters)"><button onclick="mkUser()">Create account</button><p class=m>${DB.get('users',[]).length} accounts exist.</p></div><div class=card><b>Cloud sync</b><p class=m>Right now each phone keeps its own data. Sharing live data across phones needs a cloud database (for example Supabase or Firebase). Until then, use Download backup to move data.</p></div>`:''}`}
+async function mkUser(){if(U.role!=='admin')return;const u=$('#nu').value.trim().toLowerCase(),n=$('#nn').value.trim(),p=$('#np2').value,us=DB.get('users',[]);if(!u||!n||p.length<8)return alert('Fill every field. The password needs 8+ characters.');if(us.some(x=>x.u===u))return alert('That username already exists.');us.push({u,name:n,role:$('#nr').value,h:await H(p)});DB.set('users',us);log('account created '+u);draw();toast('Account created')}
+function pushOn(){if(!('Notification' in window))return toast('Not supported in this browser');Notification.requestPermission().then(p=>{toast(p==='granted'?'Notifications on':'Notifications blocked');if(p==='granted')new Notification('Summer Kids Portal',{body:alerts().length+' alert(s) waiting'})})}
+
+/* ---------- cloud sync (Supabase REST: login, shared data, live updates) ---------- */
+let TOK=null,RT=null,pollT=null,refT=null;const ver={},timers={},pend={};
+const syncKey=k=>(M[k]&&!M[k].sp)||k==='audit';
+const hd=t=>({apikey:CLOUD.key,Authorization:'Bearer '+t,'Content-Type':'application/json'});
+function cloudPush(k,v){if(!TOK||!syncKey(k))return;const t=TOK;pend[k]=1;clearTimeout(timers[k]);
+timers[k]=setTimeout(async()=>{try{const r=await fetch(CLOUD.url+'/rest/v1/kv?on_conflict=key',{method:'POST',headers:{...hd(t),Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({key:k,value:v,updated_at:new Date().toISOString()})});if(!r.ok)throw 0;delete pend[k]}catch(e){toast('Offline: will retry saving to the cloud');timers[k]=setTimeout(()=>TOK&&cloudPush(k,DB.get(k,[])),5000)}},400)}
+async function cloudPull(){if(!TOK||!U)return -1;try{const r=await fetch(CLOUD.url+'/rest/v1/kv?select=key,value,updated_at',{headers:hd(TOK)});if(r.status===401){cloudOut();U=null;draw();toast('Session expired. Please sign in again.');return -1}const rows=await r.json();let ch=false;rows.forEach(x=>{if(ver[x.key]===x.updated_at||pend[x.key])return;ver[x.key]=x.updated_at;const nv=JSON.stringify(x.value);if(localStorage.getItem('sk_'+x.key)!==nv){localStorage.setItem('sk_'+x.key,nv);ch=true}});if(ch)redraw();return rows.length}catch(e){return -1}}
+function redraw(){const a=document.activeElement,t=a&&a.tagName;if(/INPUT|TEXTAREA|SELECT/.test(t)||$('#md')||S.qz){S.stale=1;return}S.stale=0;draw()}
+async function bootCloud(){const n=await cloudPull();if(n===0&&U.role==='admin')[...Object.keys(M).filter(syncKey),'audit'].forEach(k=>{const v=localStorage.getItem('sk_'+k);if(v!==null)cloudPush(k,JSON.parse(v))});clearInterval(pollT);pollT=setInterval(()=>{cloudPull();if(S.stale)redraw()},3000);clearInterval(refT);refT=setInterval(refresh,45*60000)}
+async function refresh(){if(!RT)return;try{const r=await fetch(CLOUD.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:RT})}),j=await r.json();if(r.ok){TOK=j.access_token;RT=j.refresh_token}}catch(e){}}
+function cloudOut(){TOK=null;RT=null;clearInterval(pollT);clearInterval(refT)}
+async function cloudLogin(){const le=$('#le'),u=$('#lu').value.trim().toLowerCase(),pw=$('#lp').value;
+if(Date.now()<lock){le.textContent='Too many attempts. Wait a minute and try again.';return}
+le.textContent='Signing in…';
+try{const r=await fetch(CLOUD.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:CLOUD.key,'Content-Type':'application/json'},body:JSON.stringify({email:u.includes('@')?u:u+'@summerkids.school',password:pw})}),j=await r.json();
+if(!r.ok){fails++;if(fails>=5){lock=Date.now()+60000;fails=0}le.textContent='Wrong username or password.';return}
+const role=(j.user.app_metadata||{}).role;
+if(!ROLES.includes(role)){le.textContent='This account has no role yet. Ask the school admin.';return}
+TOK=j.access_token;RT=j.refresh_token;U={u:u,name:(j.user.user_metadata||{}).name||u,role};fails=0;last=Date.now();log('login');await bootCloud();S.tab='home';draw()}
+catch(e){le.textContent='Cannot reach the server. Check your internet connection.'}}
+async function cloudPw(){const n=$('#np').value;if(n.length<8)return $('#pm').textContent='Use at least 8 characters.';const r=await fetch(CLOUD.url+'/auth/v1/user',{method:'PUT',headers:hd(TOK),body:JSON.stringify({password:n})});$('#pm').textContent=r.ok?'Password updated.':'Could not update the password.'}
+
+Object.assign(IC,{lessons:'📘',inventory:'📦',privacy:'🔐',finance:'📊'});
+function finV(){const f=DB.get('fees',[]),col=sum(f,'paid'),due=sum(f,'amount')-col,ex=sum(DB.get('expenses',[]),'amount'),pay=DB.get('payments',[]).filter(p=>p.status==='Pending');return`<h3>Finance Summary</h3><div class=grid><div class=st><span class=m>Income collected</span><b>${col}</b></div><div class=st><span class=m>Outstanding</span><b>${due}</b></div><div class=st><span class=m>Expenses</span><b>${ex}</b></div><div class=st><span class=m>Net</span><b>${col-ex}</b></div></div><div class=card><b>Awaiting confirmation</b><p class=m>${pay.length} online payment(s) pending from parents.</p></div><div class=card><b>Parent statements</b>${DB.get('students',[]).map(s=>{const x=f.filter(y=>y.student===s.name);return`<p>${esc(s.name)} · billed ${sum(x,'amount')} · paid ${sum(x,'paid')} · balance ${sum(x,'amount')-sum(x,'paid')}</p>`}).join('')}</div>`}
+const clash=o=>DB.get('timetable',[]).some(t=>t.class===o.class&&t.day===o.day&&t.time===o.time);
+const _addOrig=add;
+add=function(){if(S.tab==='timetable'){const o={class:$('#f_class').value.trim(),day:$('#f_day').value,time:$('#f_time').value.trim()};if(clash(o))return alert('Clash: '+o.class+' already has a lesson at that time on '+o.day+'.')}return _addOrig()};
+const _alertsOrig=alerts;
+alerts=function(){const a=_alertsOrig();if(['teacher','admin'].includes(U.role)){const c={};DB.get('attendance',[]).filter(x=>x.status==='Absent').forEach(x=>c[x.student]=(c[x.student]||0)+1);Object.entries(c).filter(([,n])=>n>=3).forEach(([n,k])=>a.push(n+' absent '+k+' times, parents to be contacted'))}return a};
+
+M.fees.p.student='r';
+Object.assign(IC,{subjects:'📖',policies:'📜'});
+if(!DB.get('subjects',null))DB.set('subjects',[{id:1,class:'Class 3',subject:'Maths',teacher:'Mr Adeyemi',core:'Core'},{id:2,class:'Class 3',subject:'English',teacher:'Ms Eze',core:'Core'},{id:3,class:'Class 3',subject:'Science',teacher:'Mr Musa',core:'Core'},{id:4,class:'Class 3',subject:'Art',teacher:'Mrs Okoro',core:'Elective'}]);
+const myStu=()=>DB.get('students',[]).find(x=>x.name===U.name)||{id:0,name:U.name,class:'',parent:''};
+const myClass=()=>String(myStu().class).toLowerCase();
+const myFees=()=>DB.get('fees',[]).filter(x=>x.student===U.name);
+const _rowsOrig=rowsOf;
+rowsOf=function(k){let r=_rowsOrig(k);if(U.role==='student'){if(k==='timetable'||k==='exams')r=r.filter(x=>String(x.class).toLowerCase()===myClass());if(k==='fees')r=r.filter(x=>x.student===U.name)}return r};
+function stuHome(){
+const s=myStu(),bal=sum(myFees(),'amount')-sum(myFees(),'paid'),c=DB.get('clearance',[]).find(x=>x.student===U.name),ex=DB.get('exams',[]).filter(x=>String(x.class).toLowerCase()===myClass()).slice(0,3);
+const cl=c?(c.status==='Cleared'?`<div class=card style="border-left:5px solid var(--pri)"><b>Exam clearance: Cleared</b><p class=m>You may sit your exams. Show your card at the exam hall.</p></div>`:`<div class=card style="border-left:5px solid var(--bad)"><b>Exam clearance: Not cleared</b><p class=m>Please see the bursar before exams.</p></div>`):`<div class=card style="border-left:5px solid var(--sun)"><b>Exam clearance</b><p class=m>Exam dates have not been announced yet.</p></div>`;
+const qa=[['subjects','📖','Subjects','Learning plan and teachers'],['progress','📈','Marks & progress','Follow released results'],['timetable','🗓️','Exams & timetable','Know what is coming up'],['reports','🎖️','Report cards','View report cards']];
+return`<div class=card style="background:linear-gradient(135deg,var(--pri),var(--sun));color:#fff;border:0"><span class=m style="color:#fff;opacity:.85">LEARNER PROFILE</span><h2 style="margin:6px 0">${esc(s.name)}</h2><p style="margin:0">SK-${String(s.id).padStart(4,'0')} · ${esc(s.class)} · Summer Kids Junior School</p></div>
+<p class=m style="margin:14px 4px 6px;letter-spacing:1px">QUICK ACCESS</p>
+${qa.map(x=>`<div class=card onclick="go('${x[0]}')" style="cursor:pointer;display:flex;gap:12px;align-items:center"><span style="font-size:24px">${x[1]}</span><span style="flex:1"><b>${x[2]}</b><br><span class=m>${x[3]}</span></span><span>›</span></div>`).join('')}
+<div class=row><button class=ch onclick="go('attendance')">✅ Attendance</button><button class=ch onclick="go('submissions')">💬 Teacher feedback</button></div>
+${cl}
+<div class=card><span class=m>Fee balance</span><h3 style="margin:4px 0">UGX ${bal}</h3><p class=m>Your latest school ledger balance.</p><button onclick="go('fees')" style="width:100%">View fees & payments →</button></div>
+<div class=card><b>Upcoming exams</b>${ex.map(x=>`<p>${esc(x.date)} · ${esc(x.title)} (${esc(x.subject)})</p>`).join('')||'<p class=m>No exams published yet.</p>'}</div>
+${board()}
+<div class=card><b>Latest notices</b>${DB.get('notices',[]).slice(-3).reverse().map(x=>`<p><b>${esc(x.title)}</b><br><span class=m>${esc(x.body)}</span></p>`).join('')||'<p class=m>No notices yet.</p>'}</div>`;
+}
+function feesV(){const f=myFees(),b=sum(f,'amount')-sum(f,'paid');return`<h3>Fees & payments</h3><div class=card><span class=m>Fee balance</span><h2 style="margin:4px 0">UGX ${b}</h2><button onclick="payOnline()" style="width:100%">Pay school fees</button><p class=m>Your statement updates after the bursar confirms payment.</p></div><div class="card sc"><table><tr><th>Term</th><th>Billed</th><th>Paid</th><th>Balance</th></tr>${f.map(x=>`<tr><td>${esc(x.term)}</td><td>${x.amount}</td><td>${x.paid}</td><td>${x.amount-x.paid}</td></tr>`).join('')||'<tr><td colspan=4 class=m>No fee records yet.</td></tr>'}</table></div>`}
+function subjV(){const L=DB.get('subjects',[]).filter(x=>String(x.class).toLowerCase()===myClass());return`<h3>My subjects</h3><p class=m>${L.length} subjects on your learning plan.</p>${L.map(x=>`<div class=card style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">📖</span><span style="flex:1"><b>${esc(x.subject)}</b><br><span class=m>Teacher: ${esc(x.teacher)}</span></span><span class="bd ${x.core==='Core'?'g':'y'}">${esc(x.core)}</span></div>`).join('')||'<p class=m>No subjects set for your class yet.</p>'}`}
+function consent(){DB.set('consent_'+U.u,true);draw();toast('Thank you')}
+function polV(){const ok=DB.get('consent_'+U.u,false);return`<h3>Policies & consent</h3><div class=card><b>School policies</b><p class=m>Attendance: attend daily and report absence early.<br>Fees: pay by the due date or speak to the bursar.<br>Conduct: respect staff and classmates, and keep the school clean.<br>Data: records are used only for school purposes.</p>${ok?'<span class="bd g">You have accepted these policies</span>':'<button onclick="consent()">I accept these policies</button>'}</div>`}
+const VW={subjects:subjV,fees:feesV,policies:polV};
+
+S.open=S.open||{};
+const tg=id=>{S.open[id]=!S.open[id];draw()};
+const gradeOf=n=>n>=70?'A':n>=60?'B':n>=50?'C':n>=40?'D':'F';
+const avgOf=n=>{const g=DB.get('grades',[]).filter(x=>x.student===n&&x.published!=='No');return g.length?Math.round(sum(g,'score')/g.length):null};
+const greet=()=>{const h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening'};
+const nextExam=()=>DB.get('exams',[]).filter(x=>String(x.class).toLowerCase()===myClass()&&x.date>=today()).sort((a,b)=>a.date<b.date?-1:1)[0];
+const daysTo=d=>Math.round((new Date(d)-new Date(today()))/864e5);
+stuHome=function(){
+const s=myStu(),o=S.open,fe=myFees(),bal=sum(fe,'amount')-sum(fe,'paid'),c=DB.get('clearance',[]).find(x=>x.student===U.name),ne=nextExam(),av=avgOf(s.name),att=DB.get('attendance',[]).filter(x=>x.student===s.name),pres=att.filter(a=>a.status!=='Absent').length,pc=att.length?Math.round(pres/att.length*100):100;
+const cl=c?(c.status==='Cleared'?`<div class=card style="border-left:5px solid var(--pri)"><b>Exam clearance: Cleared</b><p class=m>You may sit your exams. Show your card at the exam hall.</p></div>`:`<div class=card style="border-left:5px solid var(--bad)"><b>Exam clearance: Not cleared</b><p class=m>Please see the bursar before exams.</p></div>`):`<div class=card style="border-left:5px solid var(--sun)"><b>Exam clearance</b><p class=m>Exam dates have not been announced yet.</p></div>`;
+const qc=(id,ic,t,sub,body)=>`<div class=card style="cursor:pointer" onclick="tg('${id}')"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:24px">${ic}</span><span style="flex:1"><b>${t}</b><br><span class=m>${sub}</span></span><span>${o[id]?'▾':'▸'}</span></div>${o[id]?`<div style="margin-top:10px;border-top:1px solid var(--bd);padding-top:10px" onclick="event.stopPropagation()">${body()}</div>`:''}</div>`;
+const subjBody=()=>DB.get('subjects',[]).filter(x=>String(x.class).toLowerCase()===myClass()).map(x=>`<p>${esc(x.subject)} · ${esc(x.teacher)}</p>`).join('')||'<p class=m>No subjects yet.</p>';
+const progBody=()=>DB.get('grades',[]).filter(x=>x.student===s.name&&x.published!=='No').map(x=>`<p class=m>${esc(x.subject)} · ${x.score}% (${gradeOf(x.score)})</p><div class=bar><i style="width:${x.score}%"></i></div>`).join('')||'<p class=m>No published marks yet.</p>';
+const exBody=()=>ne?`<p><b>${esc(ne.title)}</b> (${esc(ne.subject)})<br>${esc(ne.date)} · ${daysTo(ne.date)>0?daysTo(ne.date)+' day(s) to go':'today'}</p>`:'<p class=m>No upcoming exams.</p>';
+const rpBody=()=>`<p><b>Average ${av==null?'-':av+'% ('+gradeOf(av)+')'}</b></p><button onclick="go('reports')" style="width:100%">Open full report card</button>`;
+const qa=[qc('subjects','📖','Subjects','Tap to see teachers',subjBody),qc('progress','📈','Marks & progress','Tap to see released marks',progBody),qc('timetable','🗓️','Exams & timetable','Tap to see your next exam',exBody),qc('reports','🎖️','Report cards','Tap for your average',rpBody)].join('');
+return`<div class=card style="background:linear-gradient(135deg,var(--pri),var(--sun));color:#fff;border:0"><span class=m style="color:#fff;opacity:.85">${greet()}</span><h2 style="margin:4px 0">${esc(s.name)}</h2><p style="margin:0">SK-${String(s.id).padStart(4,'0')} · ${esc(s.class)} · Summer Kids Junior School</p></div>
+<p class=m style="margin:14px 4px 6px;letter-spacing:1px">QUICK ACCESS</p>${qa}
+<div class=card style="cursor:pointer" onclick="tg('att')"><div style="display:flex;justify-content:space-between"><b>Attendance</b><b>${pc}%</b></div><div class=bar><i style="width:${pc}%"></i></div>${o.att?`<p class=m>${pres} present · ${att.length-pres} absent of ${att.length} day(s)</p><div class=row>${att.slice(-10).map(a=>`<span title="${esc(a.date)}" class="bd ${a.status==='Absent'?'r':'g'}">${a.status==='Absent'?'A':'P'}</span>`).join('')}</div>`:'<p class=m>Tap for details</p>'}</div>
+<div class=row><button class=ch onclick="go('submissions')">💬 Teacher feedback</button><button class=ch onclick="go('helper')">💡 Study Helper</button></div>
+${cl}
+<div class=card style="cursor:pointer" onclick="tg('fee')"><span class=m>Fee balance</span><h3 style="margin:4px 0">UGX ${bal}</h3>${o.fee?`<p class=m>Tap Fees & payments to pay or view each term.</p>`:'<p class=m>Tap for details</p>'}<button onclick="event.stopPropagation();go('fees')" style="width:100%">View fees & payments →</button></div>
+<div class=card><b>Upcoming exams</b>${DB.get('exams',[]).filter(x=>String(x.class).toLowerCase()===myClass()).slice(0,3).map(x=>`<p>${esc(x.date)} · ${esc(x.title)} (${esc(x.subject)})</p>`).join('')||'<p class=m>No exams published yet.</p>'}</div>
+${board()}
+<div class=card><b>Latest notices</b>${DB.get('notices',[]).slice(-3).reverse().map(x=>`<p><b>${esc(x.title)}</b><br><span class=m>${esc(x.body)}</span></p>`).join('')||'<p class=m>No notices yet.</p>'}</div>`;
+};
+feesV=function(){const f=myFees(),b=sum(f,'amount')-sum(f,'paid');return`<h3>Fees & payments</h3><div class=card><span class=m>Fee balance</span><h2 style="margin:4px 0">UGX ${b}</h2><button onclick="payOnline()" style="width:100%">Pay school fees</button><p class=m>Your statement updates after the bursar confirms payment.</p></div>${f.map(x=>{const bl=x.amount-x.paid,pc=x.amount?Math.round(x.paid/x.amount*100):0,id='f'+x.id;return`<div class=card style="cursor:pointer" onclick="tg('${id}')"><div style="display:flex;justify-content:space-between;align-items:center"><b>${esc(x.term)}</b><span class="bd ${bl<=0?'g':x.paid>0?'y':'r'}">${bl<=0?'Paid':x.paid>0?'Part paid':'Unpaid'}</span></div><div class=bar><i style="width:${pc}%"></i></div><p class=m>Paid ${x.paid} of ${x.amount} · ${pc}%</p>${S.open[id]?`<p>Balance: <b>${bl}</b></p><p class=m>Use "Pay school fees" above, then keep your confirmation message.</p>`:'<p class=m>Tap for details</p>'}</div>`}).join('')||'<div class=card><p class=m>No fee records yet.</p></div>'}`};
+subjV=function(){const L=DB.get('subjects',[]).filter(x=>String(x.class).toLowerCase()===myClass());return`<h3>My subjects</h3><p class=m>${L.length} subjects. Tap one to see your latest mark.</p>${L.map(x=>{const id='s'+x.id,m=DB.get('grades',[]).filter(g=>g.student===U.name&&g.subject===x.subject&&g.published!=='No'),last=m[m.length-1];return`<div class=card style="cursor:pointer" onclick="tg('${id}')"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:26px">📖</span><span style="flex:1"><b>${esc(x.subject)}</b><br><span class=m>Teacher: ${esc(x.teacher)}</span></span><span class="bd ${x.core==='Core'?'g':'y'}">${esc(x.core)}</span></div>${S.open[id]?`<div style="margin-top:10px;border-top:1px solid var(--bd);padding-top:10px"><p>Latest mark: <b>${last?last.score+'% ('+gradeOf(last.score)+')':'not published yet'}</b></p><div class=row><button class=ch onclick="event.stopPropagation();go('helper')">💡 Ask Study Helper</button><button class=ch onclick="event.stopPropagation();go('submissions')">📤 My work</button></div></div>`:''}</div>`}).join('')||'<p class=m>No subjects set for your class yet.</p>'}`};
+VW.subjects=subjV;VW.fees=feesV;
+
+M.submissions.p.student='r';
+async function migrate(){
+const st=DB.get('students',[]);let ch=false;st.forEach(x=>{if(!x.adm){x.adm='SKJ/2026/'+String(x.id).padStart(3,'0');ch=true}});if(ch)DB.set('students',st);
+const us=DB.get('users',[]);let c2=false;for(const x of st){if(!us.some(u=>u.u.toLowerCase()===x.adm.toLowerCase())){us.push({u:x.adm,name:x.name,role:'student',h:await H('098765')});c2=true}}if(c2)DB.set('users',us);
+const sb=DB.get('submissions',[]);let c3=false;sb.forEach(x=>{if(!x.status){x.status='Submitted';c3=true}});if(c3)DB.set('submissions',sb);
+}
+doLogin=async function(){const le=$('#le');if(Date.now()<lock){le.textContent='Too many attempts. Wait a minute and try again.';return}
+const name=$('#lu').value.trim().toLowerCase(),u=DB.get('users',[]).find(x=>x.u.toLowerCase()===name);
+if(u&&u.h===await H($('#lp').value)){U=u;fails=0;last=Date.now();log('login');S.tab='home';draw()}
+else{fails++;log('failed login: '+name);if(fails>=5){lock=Date.now()+60000;fails=0}le.textContent='Wrong ID or password.'}};
+function hand(id){const h=DB.get('homework',[]).find(x=>x.id===id);if(!h)return;
+const sub=DB.get('submissions',[]).find(x=>x.student===U.name&&x.assignment===h.title);
+if(sub&&sub.status==='Submitted'){modal(`<h3>${esc(h.title)}</h3><p class=bd g>Submitted ${esc(sub.at||'')} · Locked</p><div style="white-space:pre-wrap;padding:9px;border:1px solid var(--bd);border-radius:8px">${esc(sub.answer)}</div><p class=m>Teacher feedback: ${esc(sub.feedback||'none yet')}</p>`);return}
+modal(`<h3>${esc(h.title)}</h3><p class=m>${esc(h.instructions||'')} Due ${esc(h.due)}</p><textarea id=ans rows=8 style="width:100%;font:inherit;padding:9px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)" placeholder="Type your answer">${esc(sub?sub.answer:'')}</textarea><button onclick="submitHw(${id})">Submit to teacher</button><p class=m>You cannot change your work after you submit it.</p>`)}
+function submitHw(id){const h=DB.get('homework',[]).find(x=>x.id===id),a=$('#ans').value.trim();if(!h||U.role!=='student')return;if(!a)return alert('Please write your answer first.');
+if(!confirm('Submit now? This locks your work.'))return;
+const l=DB.get('submissions',[]);let o=l.find(x=>x.student===U.name&&x.assignment===h.title);
+if(o&&o.status==='Submitted')return alert('Already submitted and locked.');
+if(!o){o={id:Date.now(),student:U.name,assignment:h.title,answer:'',feedback:''};l.push(o)}
+o.answer=a;o.status='Submitted';o.at=today();DB.set('submissions',l);
+msg('teacher',`${U.name} submitted "${h.title}".`,U.name);log('homework submitted');closeM();draw();toast('Submitted and locked')}
+M.submissions.f='student,assignment,answer,feedback,status';
+stuHome=function(){
+const s=myStu(),o=S.open,ne=nextExam(),av=avgOf(s.name);
+const c=DB.get('clearance',[]).find(x=>x.student===U.name);
+const cl=c?(c.status==='Cleared'?`<div class=card style="border-left:5px solid var(--pri)"><b>Exam clearance: Cleared</b><p class=m>Show your card at the exam hall.</p></div>`:`<div class=card style="border-left:5px solid var(--bad)"><b>Exam clearance: Not cleared</b><p class=m>Please see the bursar before exams.</p></div>`):`<div class=card style="border-left:5px solid var(--sun)"><b>Exam clearance</b><p class=m>Exam dates have not been announced yet.</p></div>`;
+const qc=(id,ic,t,sub,body)=>`<div class=card style="cursor:pointer" onclick="tg('${id}')"><div style="display:flex;gap:12px;align-items:center"><span style="font-size:24px">${ic}</span><span style="flex:1"><b>${t}</b><br><span class=m>${sub}</span></span><span>${o[id]?'▾':'▸'}</span></div>${o[id]?`<div style="margin-top:10px;border-top:1px solid var(--bd);padding-top:10px" onclick="event.stopPropagation()">${body()}</div>`:''}</div>`;
+const subjBody=()=>DB.get('subjects',[]).filter(x=>String(x.class).toLowerCase()===myClass()).map(x=>`<p>${esc(x.subject)} · ${esc(x.teacher)}</p>`).join('')||'<p class=m>No subjects yet.</p>';
+const progBody=()=>DB.get('grades',[]).filter(x=>x.student===s.name&&x.published!=='No').map(x=>`<p class=m>${esc(x.subject)} · ${x.score}% (${gradeOf(x.score)})</p><div class=bar><i style="width:${x.score}%"></i></div>`).join('')||'<p class=m>No published marks yet.</p>';
+const exBody=()=>ne?`<p><b>${esc(ne.title)}</b> (${esc(ne.subject)})<br>${esc(ne.date)} · ${daysTo(ne.date)>0?daysTo(ne.date)+' day(s) to go':'today'}</p>`:'<p class=m>No upcoming exams.</p>';
+const rpBody=()=>`<p><b>Average ${av==null?'-':av+'% ('+gradeOf(av)+')'}</b></p><button onclick="go('reports')" style="width:100%">Open report card</button>`;
+return`<div class=card style="background:linear-gradient(135deg,var(--pri),var(--sun));color:#fff;border:0"><span class=m style="color:#fff;opacity:.85">${greet()}</span><h2 style="margin:4px 0">${esc(s.name)}</h2><p style="margin:0">${esc(s.adm||'')} · ${esc(s.class)}</p></div>
+<p class=m style="margin:14px 4px 6px;letter-spacing:1px">QUICK ACCESS</p>
+${qc('subjects','📖','Subjects','Tap to see teachers',subjBody)}${qc('progress','📈','Marks & progress','Tap to see released marks',progBody)}${qc('timetable','🗓️','Exams & timetable','Tap to see your next exam',exBody)}${qc('reports','🎖️','Report cards','Tap for your average',rpBody)}
+<div class=row><button class=ch onclick="go('homework')">📚 Homework</button><button class=ch onclick="go('submissions')">💬 My work & feedback</button><button class=ch onclick="go('helper')">💡 Study Helper</button></div>
+${cl}`;
+};
+
+
+const pg=p=>{S.pg=p;draw()};
+const crest='<svg width=64 height=64 viewBox="0 0 64 64"><circle cx=32 cy=32 r=30 fill="#f2a900"/><circle cx=32 cy=32 r=19 fill="#0b7a75"/><path d="M32 18l4 10h10l-8 6 3 10-9-6-9 6 3-10-8-6h10z" fill="#fff"/></svg>';
+const lnk=(t,p)=>`<a onclick="pg('${p}')" style="cursor:pointer;color:var(--pri);font-weight:bold">${t}</a>`;
+const form=(t,ph,hint,extra)=>`<div class="card lg"><h2>${t}</h2><input id=lu placeholder="${ph}" autocapitalize=none><input id=lp type=password placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()"><button onclick="doLogin()">Sign in</button><p class=m id=le></p><p class=m>${hint}</p>${extra||''}<p>${lnk('‹ Back to welcome page','welcome')}</p></div>`;
+const fld=(id,l,t,ph)=>`<label>${l}</label><input id=${id} type=${t||'text'} placeholder="${ph||''}" autocapitalize=none>`;
+function pubV(){const p=S.pg||'welcome';
+if(p==='signin')return form('Parent and student sign in','Email or student ID (e.g. SKJ/2026/001)','Parents: use the email you signed up with. Students: use your admission number.',`<p class=m>New parent? ${lnk('Create an account','signup')}</p>`);
+if(p==='staff')return form('Staff sign in','Staff username','Teachers, bursar, librarian, sick bay and admin: use the username the school gave you. Ask the admin if you do not have one.');
+if(p==='admit')return`<div class="card lg" style="max-width:420px;margin:5vh auto;text-align:left"><h2 style="text-align:center">Apply for admission</h2><p class=m style="text-align:center">Fill in the form. The school will contact you.</p>${fld('ad_name',"Child's full name")}${fld('ad_dob','Date of birth','date')}<label>Class applying for</label><select id=ad_class>${['Nursery','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6'].map(x=>`<option>${x}</option>`).join('')}</select>${fld('ad_parent','Parent or guardian full name')}${fld('ad_phone','Phone number','tel')}${fld('ad_email','Email','email')}${fld('ad_addr','Home address')}<button onclick="sendAdmit()" style="width:100%;margin-top:10px">Submit application</button><p style="text-align:center">${lnk('‹ Back','welcome')}</p></div>`;
+if(p==='admitted')return`<div class="card lg"><h2>Application received</h2><p>Your reference is <b>${esc(S.ref)}</b>.</p><p class=m>The school will review it and contact you. After your child is enrolled you will get a student ID to create your parent account.</p><p>${lnk('‹ Back to welcome page','welcome')}</p></div>`;
+if(p==='signup')return`<div class="card lg" style="max-width:420px;margin:5vh auto;text-align:left"><h2 style="text-align:center">Parent sign up</h2><p class=m style="text-align:center">Use your child's student ID so you only see your own child's records.</p>${fld('su_name','Your full name (as given to the school)')}${fld('su_id',"Child's student ID",'text','SKJ/2026/001')}${fld('su_email','Email','email')}${fld('su_pw','Password (6+ characters)','password')}${fld('su_pw2','Repeat password','password')}<p class=m id=se></p><button onclick="doSignup()" style="width:100%">Create account</button><p style="text-align:center" class=m>Have an account? ${lnk('Sign in','signin')}</p></div>`;
+return`<div style="max-width:520px;margin:auto;padding:24px 14px;text-align:center">${crest}<h1 style="margin:8px 0 0">Summer Kids Junior School</h1><p class=m>Growing bright minds</p>
+<div class=card><h3>Admissions are open</h3><p class=m>Apply online in a few minutes.</p><button onclick="pg('admit')" style="width:100%">Apply for admission</button></div>
+<div class=card><h3>Parents and students</h3><p class=m>See marks, fees, homework and notices.</p><div class=row style="justify-content:center"><button onclick="pg('signin')">Sign in</button><button class=ch onclick="pg('signup')">Parent sign up</button></div></div>
+<div class=card><h3>Teachers and staff</h3><p class=m>Marks, attendance, homework and school records.</p><button onclick="pg('staff')" style="width:100%">Staff sign in</button></div></div>`}
+const nextAdm=st=>'SKJ/2026/'+String(Math.max(0,...st.map(x=>+(String(x.adm||'').split('/').pop())||0))+1).padStart(3,'0');
+function sendAdmit(){const v=i=>$('#'+i).value.trim(),o={id:Date.now(),applicant:v('ad_name'),dob:v('ad_dob'),class:v('ad_class'),parent:v('ad_parent'),phone:v('ad_phone'),email:v('ad_email').toLowerCase(),address:v('ad_addr'),status:'Pending'};
+if(!o.applicant||!o.parent||!o.phone||!/\S+@\S+\.\S+/.test(o.email))return alert("Please fill in the child's name, parent name, phone and a valid email.");
+const a=DB.get('admissions',[]);a.push(o);DB.set('admissions',a);msg('admin',`New admission application for ${o.applicant} (${o.class}) from ${o.parent}.`,'Online form');
+S.ref='ADM-'+String(o.id).slice(-6);S.pg='admitted';draw()}
+async function doSignup(){const v=i=>$('#'+i).value.trim(),se=$('#se'),name=v('su_name').toLowerCase(),id=v('su_id').toLowerCase(),em=v('su_email').toLowerCase(),pw=$('#su_pw').value;
+const st=DB.get('students',[]).find(x=>String(x.adm||'').toLowerCase()===id&&String(x.parent).toLowerCase()===name);
+if(!st){se.textContent="We could not match that student ID with that parent name. Use the exact name given at admission, or ask the school.";return}
+if(!/\S+@\S+\.\S+/.test(em)){se.textContent='Enter a valid email.';return}
+if(pw.length<6){se.textContent='Password must be at least 6 characters.';return}
+if(pw!==$('#su_pw2').value){se.textContent='Passwords do not match.';return}
+const us=DB.get('users',[]);if(us.some(u=>u.u.toLowerCase()===em)){se.textContent='That email already has an account. Sign in instead.';return}
+const u={u:em,name:st.parent,role:'parent',h:await H(pw),kids:[st.adm]};us.push(u);DB.set('users',us);U=u;last=Date.now();log('parent signed up');S.tab='home';draw()}
+const _rows2=rowsOf;
+rowsOf=function(k){let r=_rows2(k);if(U.role==='parent'&&U.kids){const ks=DB.get('students',[]).filter(x=>U.kids.includes(x.adm)).map(x=>x.name);if(k==='students')r=r.filter(x=>U.kids.includes(x.adm));else if(r[0]&&'student' in r[0])r=r.filter(x=>ks.includes(x.student))}return r};
+function addKid(){const id=$('#ak').value.trim().toLowerCase(),st=DB.get('students',[]).find(x=>String(x.adm||'').toLowerCase()===id&&x.parent===U.name);if(!st)return toast('ID not found for your name');const us=DB.get('users',[]),u=us.find(x=>x.u===U.u);u.kids=[...new Set([...(u.kids||[]),st.adm])];DB.set('users',us);U=u;toast(st.name+' added');draw()}
+const _tools=tools;tools=function(){return _tools()+(U.role==='parent'?`<div class=card><b>Add another child</b><input id=ak placeholder="Student ID (e.g. SKJ/2026/002)" autocapitalize=none><button onclick="addKid()">Add child</button></div>`:'')};
+const _lo=logout;logout=function(){S.pg='welcome';_lo()};
+function enrolAll(){const ad=DB.get('admissions',[]),st=DB.get('students',[]);let n=0;ad.filter(a=>a.status==='Approved'&&!a.enrolled).forEach(a=>{st.push({id:Math.max(0,...st.map(x=>x.id))+1,name:a.applicant,class:a.class,parent:a.parent,gender:'',adm:nextAdm(st)});a.enrolled=true;n++});DB.set('students',st);DB.set('admissions',ad);migrate().then(()=>{log('enrolled '+n);draw();toast(n+' student(s) enrolled')})}
+const _ex=extra;extra=function(k,w){let b=_ex(k,w);if(k==='admissions'&&U.role==='admin')b+='<button onclick="enrolAll()">Enrol approved applicants</button>';return b};
+M.admissions.f='applicant,parent,class,phone,email,status=Pending/Approved/Rejected';
+
+document.head.insertAdjacentHTML('beforeend','<style>.wl{min-height:100vh;padding:18px 14px 30px;background:linear-gradient(160deg,#dff1fb 0%,#f6f3fb 55%,#fde8ee 100%)}[data-t=dark] .wl{background:linear-gradient(160deg,#0e1626,#1a1a33 60%,#2a1830)}.wl .w{max-width:520px;margin:auto}.wc{background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(30,50,90,.08)}.wi{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:linear-gradient(135deg,#2f80ff,#5b3df5);flex:none}.wb{background:#0f172a;color:#fff;border-radius:999px;padding:14px 18px;width:100%;font-weight:bold;font-size:16px}.wb.l{background:var(--card);color:var(--tx);border:1px solid var(--bd)}[data-t=dark] .wb{background:#e8eef8;color:#0f172a}[data-t=dark] .wb.l{background:var(--card);color:var(--tx)}.wr{display:flex;gap:14px;align-items:center;cursor:pointer}.chip{display:inline-block;padding:6px 12px;border-radius:999px;background:var(--card);border:1px solid var(--bd);font-size:13px;margin:3px}</style>');
+const welcome=()=>`<div class=w><div class=wc style="display:flex;gap:12px;align-items:center;padding:12px 18px;border-radius:999px"><span style="width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#fff;flex:none">${crest.replace('width=64 height=64','width=38 height=38')}</span><span><b style="font-size:17px">Summer Kids Junior School</b><br><span class=m>Parent, student and staff portal</span></span></div>
+<div class=wc><h1 style="margin:0 0 6px;font-size:28px">Welcome 👋</h1><p class=m style="font-size:15px">Results, fees, homework and school news, all in one place. Sign in, or apply for a place for your child.</p><div style="display:grid;gap:10px;margin-top:14px"><button class=wb onclick="pg('signin')">Sign in</button><button class="wb l" onclick="pg('admit')">Apply for admission</button></div><div style="margin-top:12px"><span class=chip>Admissions open</span><span class=chip>Pay fees</span><span class=chip>Track progress</span></div></div>
+<p class=m style="margin:18px 6px 4px;letter-spacing:2px;font-size:12px">CHOOSE YOUR PORTAL</p>
+${[['👨‍👩‍👧','Parents','Results, fees, homework and notices','signin'],['🎓','Students','Subjects, homework and report cards','signin'],['🧑‍🏫','Teachers and staff','Marks, attendance and school records','staff']].map(x=>`<div class="wc wr" onclick="pg('${x[3]}')"><span class=wi>${x[0]}</span><span style="flex:1"><b style="font-size:17px">${x[1]}</b><br><span class=m>${x[2]}</span></span><span style="font-size:22px">›</span></div>`).join('')}
+<div class=wc><b>New parent?</b><p class=m>Create your account with your child's student ID to see only their records.</p><button class="wb l" onclick="pg('signup')">Parent sign up</button></div>
+<p class=m style="text-align:center;margin-top:20px">Summer Kids Junior School · Growing bright minds</p></div>`;
+const _pub=pubV;pubV=function(){return'<div class=wl>'+(!S.pg||S.pg==='welcome'?welcome():_pub())+'</div>'};
+
+document.head.insertAdjacentHTML('beforeend','<style>.wl{position:relative;overflow:hidden;background-size:200% 200%;animation:gs 14s ease infinite}@keyframes gs{0%{background-position:0 0}50%{background-position:100% 100%}100%{background-position:0 0}}.bgl{position:fixed;inset:0;z-index:0;overflow:hidden}.ph{position:absolute;inset:0;background-size:cover;background-position:center;opacity:0;transition:opacity 1.6s}.ph.on{opacity:1;animation:kb 14s ease-out forwards}@keyframes kb{from{transform:scale(1)}to{transform:scale(1.12)}}.bgo{position:absolute;inset:0;background:linear-gradient(160deg,rgba(223,241,251,.8),rgba(253,232,238,.8))}[data-t=dark] .bgo{background:linear-gradient(160deg,rgba(14,22,38,.84),rgba(42,24,48,.84))}.bgl i{position:absolute;border-radius:50%;opacity:.45;animation:fl 12s ease-in-out infinite alternate}.b1{width:220px;height:220px;left:-60px;top:12%;background:#8ec5ff}.b2{width:160px;height:160px;right:-40px;top:45%;background:#ffc2d4;animation-delay:-4s}.b3{width:120px;height:120px;left:30%;bottom:-30px;background:#ffe39a;animation-delay:-8s}@keyframes fl{from{transform:translate(0,0) scale(1)}to{transform:translate(30px,-50px) scale(1.15)}}.wl .w,.wl .card,.wl .wc{position:relative;z-index:1}.wafab{position:fixed;right:16px;bottom:18px;z-index:30;background:#25d366;color:#fff;border-radius:999px;padding:12px 16px;font-weight:bold;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.25)}</style>');
+const site=()=>Object.assign({about:'Summer Kids Junior School is a caring junior school where children learn, play and grow with the support of dedicated teachers and families.',mission:'To nurture curious, confident and kind learners.',address:'',phone:'',email:'',hours:'',wa:'',photos:[]},DB.get('site',{}));
+const waNum=()=>String(site().wa).replace(/\D/g,'');
+const waLink=()=>`https://wa.me/${waNum()}?text=${encodeURIComponent('Hello Summer Kids Junior School, I would like some information.')}`;
+const bgHtml=()=>`<div class=bgl>${site().photos.map((u,i)=>`<div class="ph${i?'':' on'}" style="background-image:url(${u})"></div>`).join('')}<div class=bgo></div><i class=b1></i><i class=b2></i><i class=b3></i></div>`;
+function aboutHtml(){const st=site(),w=waNum().length>=8;return`<div class=wc><h3 style="margin:0 0 6px">About our school</h3><p>${esc(st.about)}</p><p class=m><b>Our mission:</b> ${esc(st.mission)}</p></div><div class=wc><h3 style="margin:0 0 8px">Contact us</h3>${st.address?`<p>📍 ${esc(st.address)}</p>`:''}${st.pho

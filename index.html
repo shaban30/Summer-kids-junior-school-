@@ -572,7 +572,7 @@ const lnk=(t,p)=>`<a onclick="pg('${p}')" style="cursor:pointer;color:var(--pri)
 const form=(t,ph,hint,extra)=>`<div class="card lg"><h2>${t}</h2><input id=lu placeholder="${ph}" autocapitalize=none><input id=lp type=password placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()"><button onclick="doLogin()">Sign in</button><p class=m id=le></p><p class=m>${hint}</p>${extra||''}<p>${lnk('‹ Back to welcome page','welcome')}</p></div>`;
 const fld=(id,l,t,ph)=>`<label>${l}</label><input id=${id} type=${t||'text'} placeholder="${ph||''}" autocapitalize=none>`;
 function pubV(){const p=S.pg||'welcome';
-if(p==='signin')return form('Parent and student sign in','Email or student ID (e.g. SKJ/2026/001)','Parents: use the email you signed up with. Students: use your admission number.',`<p class=m>New parent? ${lnk('Create an account','signup')}</p>`);
+if(p==='signin')return form('Parent and student sign in','Email, username or student ID (e.g. SKJ/2026/001)','Parents: use the email or username you signed up with. Students: use your admission number.',`<p class=m>New parent? ${lnk('Create an account','signup')}</p>`);
 if(p==='staff')return form('Staff sign in','Staff username','Teachers, bursar, librarian, sick bay and admin: use the username the school gave you. Ask the admin if you do not have one.');
 if(p==='admit')return`<div class="card lg" style="max-width:420px;margin:5vh auto;text-align:left"><h2 style="text-align:center">Apply for admission</h2><p class=m style="text-align:center">Fill in the form. The school will contact you.</p>${fld('ad_name',"Child's full name")}${fld('ad_dob','Date of birth','date')}<label>Class applying for</label><select id=ad_class>${['Nursery','Class 1','Class 2','Class 3','Class 4','Class 5','Class 6'].map(x=>`<option>${x}</option>`).join('')}</select>${fld('ad_parent','Parent or guardian full name')}${fld('ad_phone','Phone number','tel')}${fld('ad_email','Email','email')}${fld('ad_addr','Home address')}<button onclick="sendAdmit()" style="width:100%;margin-top:10px">Submit application</button><p style="text-align:center">${lnk('‹ Back','welcome')}</p></div>`;
 if(p==='admitted')return`<div class="card lg"><h2>Application received</h2><p>Your reference is <b>${esc(S.ref)}</b>.</p><p class=m>The school will review it and contact you. After your child is enrolled you will get a student ID to create your parent account.</p><p>${lnk('‹ Back to welcome page','welcome')}</p></div>`;
@@ -617,4 +617,15 @@ const site=()=>Object.assign({about:'Summer Kids Junior School is a caring junio
 const waNum=()=>String(site().wa).replace(/\D/g,'');
 const waLink=()=>`https://wa.me/${waNum()}?text=${encodeURIComponent('Hello Summer Kids Junior School, I would like some information.')}`;
 const bgHtml=()=>`<div class=bgl>${site().photos.map((u,i)=>`<div class="ph${i?'':' on'}" style="background-image:url(${u})"></div>`).join('')}<div class=bgo></div><i class=b1></i><i class=b2></i><i class=b3></i></div>`;
-function aboutHtml(){const st=site(),w=waNum().length>=8;return`<div class=wc><h3 style="margin:0 0 6px">About our school</h3><p>${esc(st.about)}</p><p class=m><b>Our mission:</b> ${esc(st.mission)}</p></div><div class=wc><h3 style="margin:0 0 8px">Contact us</h3>${st.address?`<p>📍 ${esc(st.address)}</p>`:''}${st.pho
+function aboutHtml(){const st=site(),w=waNum().length>=8;return`<div class=wc><h3 style="margin:0 0 6px">About our school</h3><p>${esc(st.about)}</p><p class=m><b>Our mission:</b> ${esc(st.mission)}</p></div><div class=wc><h3 style="margin:0 0 8px">Contact us</h3>${st.address?`<p>📍 ${esc(st.address)}</p>`:''}${st.phone?`<p>📞 <a href="tel:${esc(st.phone)}">${esc(st.phone)}</a></p>`:''}${st.email?`<p>✉️ <a href="mailto:${esc(st.email)}">${esc(st.email)}</a></p>`:''}${st.hours?`<p>🕘 ${esc(st.hours)}</p>`:''}${w?`<a class="wb" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="${waLink()}" target="_blank" rel="noopener">Chat with us on WhatsApp</a>`:''}${!st.address&&!st.phone&&!st.email&&!st.hours&&!w?'<p class=m>Contact details coming soon.</p>':''}</div>`}
+
+/* Public pages: background photos, About/Contact on the welcome page, WhatsApp button */
+pubV=function(){const w=!S.pg||S.pg==='welcome';return'<div class=wl>'+bgHtml()+(w?welcome()+'<div class=w>'+aboutHtml()+'</div>':_pub())+'</div>'+(waNum().length>=8?`<a class=wafab href="${waLink()}" target="_blank" rel="noopener">WhatsApp</a>`:'')};
+setInterval(()=>{const ps=document.querySelectorAll('.bgl .ph');if(ps.length<2)return;const i=[...ps].findIndex(x=>x.classList.contains('on'));ps[i<0?0:i].classList.remove('on');ps[(i+1)%ps.length].classList.add('on')},7000);
+</script>
+<script src="script.js"></script>
+<script>
+seed().then(migrate).then(draw);
+</script>
+</body>
+</html>
